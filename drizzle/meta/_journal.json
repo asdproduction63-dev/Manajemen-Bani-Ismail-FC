@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797377575810,
+      "tag": "0000_skema_tim_pertandingan",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797484493483,
+      "tag": "0001_uang_patungan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797485077258,
+      "tag": "0002_agenda_kegiatan",
+      "breakpoints": true
+    }
+  ]
+}
