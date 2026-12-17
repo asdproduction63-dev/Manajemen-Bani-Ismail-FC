@@ -1,9 +1,6 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 
-import { STANDINGS_TAG } from "@/lib/cache-tags";
-import { getDb } from "@/lib/db";
-import { queryTeams } from "@/lib/db/queries/teams";
+import { getTeams } from "@/lib/data/teams";
 
 /** GET /api/tim → semua tim urut nama, untuk pilihan filter. */
 export async function GET() {
@@ -19,13 +16,4 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
-
-async function getTeams() {
-  "use cache";
-  // STANDINGS_TAG ikut kedaluwarsa saat data tim berubah.
-  cacheTag(STANDINGS_TAG);
-  cacheLife("minutes");
-
-  return queryTeams(getDb());
 }

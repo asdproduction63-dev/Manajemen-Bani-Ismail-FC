@@ -22,6 +22,13 @@
       "when": 1797485077258,
       "tag": "0002_agenda_kegiatan",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797497044303,
+      "tag": "0003_akun_admin",
+      "breakpoints": true
     }
   ]
 }

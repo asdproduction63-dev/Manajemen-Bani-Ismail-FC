@@ -6,7 +6,7 @@ import type { Bill, BillShare } from "@/lib/types";
 const share = (id: number, amount: number, paid: boolean): BillShare => ({
   id,
   name: `Peserta ${id}`,
-  team: null,
+  team: null, playerId: null,
   amount,
   status: paid ? "paid" : "unpaid",
   paidAt: null,

@@ -7,6 +7,7 @@ import { PaymentProgress } from "@/components/patungan/payment-progress";
 import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { isActiveBill, sortBills, summarizeShares } from "@/lib/bills";
 import { getBills } from "@/lib/data/bills";
+import { getMatch } from "@/lib/data/league";
 import { todayInJakarta } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Uang patungan" };
@@ -31,19 +32,28 @@ async function BillsContent() {
     );
   }
 
+  const matches = new Map(
+    await Promise.all(
+      bills.map(
+        async ({ id, matchId }) =>
+          [id, matchId ? await getMatch(String(matchId)) : null] as const,
+      ),
+    ),
+  );
   const active = bills.filter(isActiveBill);
+  const activeShares = active.flatMap((bill) => bill.shares);
   const done = bills.filter((bill) => !isActiveBill(bill));
 
   return (
     <>
-      {active.length > 0 ? (
+      {activeShares.length > 0 ? (
         <section
           aria-label="Total tagihan aktif"
           className="mt-6 rounded-[4px] bg-navy p-5 text-white sm:p-8"
         >
           <PaymentProgress
             tone="navy"
-            summary={summarizeShares(active.flatMap((bill) => bill.shares))}
+            summary={summarizeShares(activeShares)}
           />
         </section>
       ) : null}
@@ -54,7 +64,12 @@ async function BillsContent() {
         </h2>
         {active.length > 0 ? (
           active.map((bill) => (
-            <BillCard key={bill.id} bill={bill} today={today} />
+            <BillCard
+              key={bill.id}
+              bill={bill}
+              match={matches.get(bill.id) ?? null}
+              today={today}
+            />
           ))
         ) : (
           <p className="border-y border-line py-6 text-muted">
@@ -69,7 +84,12 @@ async function BillsContent() {
             Sudah selesai
           </h2>
           {done.map((bill) => (
-            <BillCard key={bill.id} bill={bill} today={today} />
+            <BillCard
+              key={bill.id}
+              bill={bill}
+              match={matches.get(bill.id) ?? null}
+              today={today}
+            />
           ))}
         </section>
       ) : null}

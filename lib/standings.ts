@@ -1,6 +1,12 @@
 import type { Match, StandingRow, Team } from "@/lib/types";
 
-/** Urutan: poin, selisih gol, gol memasukkan, lalu nama tim. */
+/** Urutan kode huruf, sama seperti collation "C" di Postgres. */
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Urutan: poin, selisih gol, gol memasukkan, lalu nama tim tanpa membedakan
+ * huruf besar. Harus sama dengan `queryStandings`.
+ */
 export function calculateStandings(
   teams: Team[],
   matches: Match[],
@@ -41,7 +47,8 @@ export function calculateStandings(
         b.points - a.points ||
         b.goalDifference - a.goalDifference ||
         b.goalsFor - a.goalsFor ||
-        a.team.name.localeCompare(b.team.name, "id"),
+        compareText(a.team.name.toLowerCase(), b.team.name.toLowerCase()) ||
+        a.team.id - b.team.id,
     )
     .map((row, index) => ({ ...row, position: index + 1 }));
 }

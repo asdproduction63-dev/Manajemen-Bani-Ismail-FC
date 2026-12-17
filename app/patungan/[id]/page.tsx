@@ -9,7 +9,12 @@ import { PaymentBadge } from "@/components/patungan/payment-badge";
 import { PaymentProgress } from "@/components/patungan/payment-progress";
 import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { ShareList } from "@/components/patungan/share-list";
-import { isOverdue, shareRange, summarizeShares } from "@/lib/bills";
+import {
+  CLOSED_NOTE,
+  isOverdue,
+  shareRange,
+  summarizeShares,
+} from "@/lib/bills";
 import { getBill } from "@/lib/data/bills";
 import { getMatch } from "@/lib/data/league";
 import {
@@ -57,9 +62,14 @@ async function BillDetail({ id }: { id: string }) {
               {bill.description}
             </p>
           ) : null}
-          <div className="mt-6">
-            <PaymentProgress summary={summary} tone="navy" />
-          </div>
+          {bill.shares.length > 0 ? (
+            <div className="mt-6">
+              <PaymentProgress summary={summary} tone="navy" />
+            </div>
+          ) : null}
+          {bill.status === "closed" ? (
+            <p className="mt-4 font-semibold">{CLOSED_NOTE}</p>
+          ) : null}
         </div>
       </section>
 
@@ -72,7 +82,11 @@ async function BillDetail({ id }: { id: string }) {
             <div>
               <dt className="text-muted">Status</dt>
               <dd>
-                <PaymentBadge status={summary.status} />
+                {bill.shares.length > 0 ? (
+                  <PaymentBadge status={summary.status} />
+                ) : (
+                  "Menunggu peserta"
+                )}
               </dd>
             </div>
             <div>
@@ -113,7 +127,9 @@ async function BillDetail({ id }: { id: string }) {
 
         <section aria-labelledby="judul-peserta" className="mt-12">
           <h2 id="judul-peserta" className={sectionTitle}>
-            {summary.paidCount} dari {summary.count} {unit} sudah bayar
+            {bill.shares.length > 0
+              ? `${summary.paidCount} dari ${summary.count} ${unit} sudah bayar`
+              : "Peserta"}
           </h2>
           {bill.shares.length > 0 ? (
             <div className="border-t-2 border-navy">

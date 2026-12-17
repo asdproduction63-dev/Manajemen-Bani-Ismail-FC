@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { queryBills } from "@/lib/db/queries/bills";
 import { billShares, bills, players } from "@/lib/db/schema";
 import {
+  addAdmin,
   addSeason,
   addTeams,
   createTestDb,
@@ -35,6 +36,7 @@ beforeEach(async () => {
 
 describe("queryBills", () => {
   it("mengembalikan tagihan dengan peserta urut nama", async () => {
+    await addAdmin(db, "admin-rahasia");
     const billId = await addBill({ dueDate: "2026-12-20" });
     await db.insert(billShares).values([
       { billId, teamId: t.Putih, amount: 100_000 },

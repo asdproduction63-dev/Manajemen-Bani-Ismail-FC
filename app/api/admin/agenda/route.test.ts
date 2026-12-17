@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AGENDA_TAG } from "@/lib/cache-tags";
 import { agendaItems } from "@/lib/db/schema";
-import { addSeason, createTestDb, type TestDb } from "@/lib/db/testing";
+import { addAdmin, addSeason, createTestDb, type TestDb } from "@/lib/db/testing";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
@@ -47,6 +47,7 @@ beforeEach(async () => {
   vi.mocked(revalidateTag).mockClear();
   db = await createTestDb();
   state.db = db;
+  await addAdmin(db);
   state.session = { userId: "admin-1" };
 });
 

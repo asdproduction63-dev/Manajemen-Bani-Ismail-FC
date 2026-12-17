@@ -37,7 +37,7 @@ const bill = (id: number, dueDate: string | null, paid = false): Bill => ({
     {
       id,
       name: "Tim Putih",
-      team: null,
+      team: null, playerId: null,
       amount: 100_000,
       status: paid ? "paid" : "unpaid",
       paidAt: null,

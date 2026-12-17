@@ -11,12 +11,14 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed:patungan": "node scripts/seed-patungan.mts",
+    "admin:buat": "node scripts/buat-admin.mts",
     "test": "vitest run"
   },
   "dependencies": {
     "@neon/config": "^1.16.0",
     "@neon/env": "^2.1.26",
     "@vercel/functions": "^4.0.1",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
     "pg": "^8.23.1",

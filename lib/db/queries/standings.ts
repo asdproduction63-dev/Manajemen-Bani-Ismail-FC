@@ -22,6 +22,7 @@ type AggregateRow = {
 /**
  * Klasemen satu musim, dihitung langsung di Postgres dari laga berstatus finished.
  * Menang 3, seri 1, kalah 0. Urutan: poin, selisih gol, gol memasukkan, lalu nama tim.
+ * Urutannya harus sama dengan `calculateStandings`, yang dipakai preview admin.
  * Semua tim ikut tampil, termasuk yang belum bermain.
  */
 export async function queryStandings(
@@ -61,7 +62,7 @@ export async function queryStandings(
       goals_for - goals_against as goal_difference,
       won * 3 + drawn as points
     from totals
-    order by points desc, goal_difference desc, goals_for desc, name asc
+    order by points desc, goal_difference desc, goals_for desc, lower(name) collate "C" asc, team_id asc
   `);
 
   return (rows as AggregateRow[]).map((row, index) => ({

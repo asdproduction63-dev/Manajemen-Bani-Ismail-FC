@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   parseAgendaForm,
   toFormValues,
-  toLocalInput,
   type AgendaFormValues,
 } from "@/lib/agenda-form";
+import { toLocalInput } from "@/lib/local-time";
 
 const valid: AgendaFormValues = {
   title: " Latihan Sabtu ",

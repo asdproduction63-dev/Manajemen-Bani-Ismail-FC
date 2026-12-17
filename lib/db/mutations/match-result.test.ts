@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import {
-  updateMatchResult,
-  validateMatchResult,
-} from "@/lib/db/mutations/match-result";
+import { updateMatchResult } from "@/lib/db/mutations/match-result";
+import { validateMatchResult } from "@/lib/match-result";
 import { queryMatchById } from "@/lib/db/queries/matches";
 import {
   addMatch,

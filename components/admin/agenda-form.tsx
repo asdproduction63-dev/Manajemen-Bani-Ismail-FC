@@ -1,70 +1,11 @@
 "use client";
 
-import {
-  useId,
-  useRef,
-  useState,
-  type ComponentProps,
-  type FormEvent,
-} from "react";
-
+import { Field } from "@/components/admin/field";
+import { primaryButton, secondaryButton } from "@/components/admin/styles";
+import { useAdminForm } from "@/components/admin/use-admin-form";
 import { CATEGORY_LABEL } from "@/lib/agenda";
-import {
-  parseAgendaForm,
-  toFormValues,
-  type AgendaFormErrors,
-  type AgendaFormField,
-  type AgendaFormValues,
-} from "@/lib/agenda-form";
+import { parseAgendaForm, toFormValues } from "@/lib/agenda-form";
 import type { AgendaItem } from "@/lib/types";
-
-const controlClass =
-  "min-h-11 w-full rounded-[4px] border-2 border-muted bg-white px-3 py-2 text-base text-ink hover:border-navy aria-invalid:border-navy aria-invalid:bg-tint";
-
-function Field({
-  name,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  name: AgendaFormField;
-  label: string;
-  hint?: string;
-  error?: string;
-  children: (
-    props: Pick<
-      ComponentProps<"input">,
-      "id" | "name" | "className" | "aria-invalid" | "aria-describedby"
-    >,
-  ) => React.ReactNode;
-}) {
-  const id = useId();
-  const noteId = `${id}-catatan`;
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block font-semibold">
-        {label}
-      </label>
-      {children({
-        id,
-        name,
-        className: controlClass,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": error || hint ? noteId : undefined,
-      })}
-      {error ? (
-        <p id={noteId} className="mt-1 text-sm font-semibold text-navy">
-          Perlu diperbaiki: {error}
-        </p>
-      ) : hint ? (
-        <p id={noteId} className="mt-1 text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function AgendaForm({
   item,
@@ -76,39 +17,17 @@ export function AgendaForm({
   onSave: (data: Omit<AgendaItem, "id">) => void;
   onCancel: () => void;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<AgendaFormErrors>({});
   const initial = toFormValues(item);
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const values = Object.fromEntries(
-      Object.keys(initial).map((key) => [key, String(data.get(key) ?? "")]),
-    ) as AgendaFormValues;
-
-    const result = parseAgendaForm(values);
-    if (result.ok) {
-      onSave(result.data);
-      return;
-    }
-    setErrors(result.errors);
-    const firstInvalid = Object.keys(initial).find(
-      (key) => key in result.errors,
-    );
-    formRef.current
-      ?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)
-      ?.focus();
-  }
+  const { errors, formProps } = useAdminForm({
+    initial,
+    parse: parseAgendaForm,
+    onSave,
+    onCancel,
+  });
 
   return (
     <form
-      ref={formRef}
-      noValidate
-      onSubmit={onSubmit}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onCancel();
-      }}
+      {...formProps}
       aria-labelledby="judul-form"
       className="border-y-2 border-navy py-6"
     >
@@ -196,17 +115,10 @@ export function AgendaForm({
         </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="submit"
-          className="min-h-11 rounded-[4px] border-2 border-navy bg-navy px-5 font-semibold text-white hover:bg-ink active:opacity-80"
-        >
+        <button type="submit" className={primaryButton}>
           {item ? "Simpan perubahan" : "Tambah kegiatan"}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-[4px] border-2 border-navy bg-white px-5 font-semibold text-navy hover:bg-tint active:bg-line"
-        >
+        <button type="button" onClick={onCancel} className={secondaryButton}>
           Batal
         </button>
       </div>

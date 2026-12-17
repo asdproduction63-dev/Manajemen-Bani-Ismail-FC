@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db/queries/executor";
 import { matches, seasons, teams } from "@/lib/db/schema";
-import type { Match, MatchStatus } from "@/lib/types";
+import type { AdminMatch, Match, MatchStatus } from "@/lib/types";
 
 type MatchJoinRow = {
   id: number;
@@ -158,6 +158,39 @@ export async function queryMatchContext(
     seasonName: row.season_name,
     notes: row.notes?.trim() || null,
   };
+}
+
+/** Catatan panitia per id laga dalam satu musim; laga tanpa catatan tidak ikut. */
+async function queryMatchNotes(
+  db: Executor,
+  seasonId: number,
+): Promise<Map<number, string>> {
+  const { rows } = await db.execute(sql`
+    select ${matches.id} as id, trim(${matches.notes}) as notes from ${matches}
+    where ${matches.seasonId} = ${seasonId} and trim(${matches.notes}) <> ''
+  `);
+  return new Map(
+    (rows as { id: number; notes: string }[]).map((row) => [Number(row.id), row.notes]),
+  );
+}
+
+/** Batas aman satu musim; liga internal jauh di bawah angka ini. */
+const ADMIN_MATCH_LIMIT = 500;
+
+/** Semua laga satu musim, apa pun statusnya, beserta catatan panitia. */
+export async function queryAdminMatches(
+  db: Executor,
+  seasonId: number,
+): Promise<AdminMatch[]> {
+  const [list, notes] = await Promise.all([
+    queryUpcomingMatches(db, {
+      seasonId,
+      statuses: ["scheduled", "live", "finished", "cancelled"],
+      limit: ADMIN_MATCH_LIMIT,
+    }),
+    queryMatchNotes(db, seasonId),
+  ]);
+  return list.map((match) => ({ ...match, notes: notes.get(match.id) ?? null }));
 }
 
 /**

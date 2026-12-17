@@ -11,6 +11,7 @@ import {
   type TestDb,
 } from "@/lib/db/testing";
 import { calculateStandings } from "@/lib/standings";
+import type { Match } from "@/lib/types";
 
 let db: TestDb;
 
@@ -68,6 +69,42 @@ describe("queryStandings", () => {
       goalsAgainst: 15,
       goalDifference: -14,
     });
+  });
+
+  it("sama dengan preview admin untuk musim acak, termasuk yang seri semua angkanya", async () => {
+    // Pembangkit sederhana berbenih tetap, supaya kegagalan bisa diulang.
+    let seed = 7;
+    const random = (max: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.floor((seed / 2147483648) * max);
+    };
+    const names = ["tim zebra", "Tim Biru", "tim abu", "Tim 10", "Tim 2", "TIM Cokelat"];
+    const ids = await addTeams(db, names);
+    const teams = names.map((name) => ({ id: ids[name], name, shortName: name, color: null }));
+
+    for (let season = 0; season < 8; season++) {
+      const seasonId = await addSeason(db, `Musim ${season}`);
+      const matches: Match[] = [];
+      // Musim ke-0 tanpa laga: urutan hanya dari nama.
+      for (let index = 0; index < season * 2; index++) {
+        const home = random(6);
+        const away = (home + 1 + random(5)) % 6;
+        const score: [number, number] = [random(3), random(3)];
+        const status = random(4) === 0 ? "live" : "finished";
+        const id = await addMatch(db, seasonId, teams[home].id, teams[away].id, score, status);
+        matches.push({
+          id,
+          homeTeam: teams[home],
+          awayTeam: teams[away],
+          matchDate: "2026-12-01T12:00:00.000Z",
+          venue: null,
+          status,
+          homeScore: score[0],
+          awayScore: score[1],
+        });
+      }
+      expect(await queryStandings(db, seasonId)).toEqual(calculateStandings(teams, matches));
+    }
   });
 
   it("hanya menghitung laga selesai di musim yang diminta", async () => {

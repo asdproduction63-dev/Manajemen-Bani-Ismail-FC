@@ -1,21 +1,18 @@
 import "server-only";
 
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 
 import { MATCHES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import {
-  updateMatchResult,
-  validateMatchResult,
-  type ResultErrors,
-} from "@/lib/db/mutations/match-result";
+import { updateMatchResult } from "@/lib/db/mutations/match-result";
 import { queryMatchById } from "@/lib/db/queries/matches";
 import { queryStandings } from "@/lib/db/queries/standings";
+import type { MatchResultInput } from "@/lib/match-result";
 import type { Match, StandingRow } from "@/lib/types";
 
 export type SaveResultOutcome =
   | { ok: true; match: Match; standings: StandingRow[] }
-  | { ok: false; errors: ResultErrors };
+  | { ok: false; reason: "not_found" | "cancelled" };
 
 /**
  * Simpan hasil laga lalu hitung ulang klasemen.
@@ -23,39 +20,23 @@ export type SaveResultOutcome =
  * Klasemen tidak disimpan di tabel: ia selalu dihitung dari laga yang selesai.
  * Yang perlu dilakukan setelah menyimpan hanyalah mengedarkan ulang cache
  * klasemen dan daftar laga, supaya beranda, halaman tim, dan API langsung
- * menghitung dari data terbaru. `updateTag` hanya berlaku di Server Action,
- * jadi panggil fungsi ini dari Server Action admin yang sudah memeriksa sesi login.
+ * menghitung dari data terbaru.
  *
- * Mengembalikan laga yang tersimpan dan klasemen terbaru untuk preview admin.
+ * Panggil hanya setelah sesi admin diperiksa. Mengembalikan laga yang tersimpan
+ * dan klasemen terbaru.
  */
-export async function saveMatchResult(raw: {
-  matchId: unknown;
-  status: unknown;
-  homeScore: unknown;
-  awayScore: unknown;
-}): Promise<SaveResultOutcome> {
-  const validation = validateMatchResult(raw);
-  if (!validation.ok) return validation;
-
+export async function saveMatchResult(
+  input: MatchResultInput,
+): Promise<SaveResultOutcome> {
   const db = getDb();
-  const outcome = await updateMatchResult(db, validation.value);
-  if (!outcome.ok) {
-    return {
-      ok: false,
-      errors: {
-        matchId:
-          outcome.reason === "cancelled"
-            ? "Pertandingan ini dibatalkan, jadi tidak bisa diberi skor."
-            : "Pertandingan tidak ditemukan.",
-      },
-    };
-  }
+  const outcome = await updateMatchResult(db, input);
+  if (!outcome.ok) return outcome;
 
-  updateTag(STANDINGS_TAG);
-  updateTag(MATCHES_TAG);
+  revalidateTag(STANDINGS_TAG, { expire: 0 });
+  revalidateTag(MATCHES_TAG, { expire: 0 });
 
   const [match, standings] = await Promise.all([
-    queryMatchById(db, validation.value.matchId),
+    queryMatchById(db, input.matchId),
     queryStandings(db, outcome.seasonId),
   ]);
   return { ok: true, match: match!, standings };

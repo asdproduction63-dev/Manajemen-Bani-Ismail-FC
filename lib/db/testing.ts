@@ -3,7 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
-import { matches, seasons, teams } from "@/lib/db/schema";
+import { matches, seasons, teams, users } from "@/lib/db/schema";
 import type { MatchStatus } from "@/lib/types";
 
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>;
@@ -12,6 +12,13 @@ export async function createTestDb() {
   const db = drizzle({ client: new PGlite() });
   await migrate(db, { migrationsFolder: "drizzle" });
   return db;
+}
+
+export async function addAdmin(db: TestDb, id = "admin-1") {
+  await db
+    .insert(users)
+    .values({ id, name: "Panitia", email: `${id}@contoh.test`, role: "admin" });
+  return id;
 }
 
 export async function addSeason(

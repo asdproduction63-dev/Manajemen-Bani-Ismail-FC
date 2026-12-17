@@ -4,14 +4,11 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { AgendaForm } from "@/components/admin/agenda-form";
+import { ManagerHeader } from "@/components/admin/manager-header";
+import { primaryButton, secondaryButton } from "@/components/admin/styles";
 import { CATEGORY_LABEL } from "@/lib/agenda";
 import { formatLongDay, formatTime, todayInJakarta } from "@/lib/format";
 import type { AgendaItem } from "@/lib/types";
-
-const buttonClass =
-  "min-h-11 rounded-[4px] border-2 px-4 font-semibold active:opacity-80";
-const secondaryClass = `${buttonClass} border-line bg-white text-navy hover:border-navy`;
-const primaryClass = `${buttonClass} border-navy bg-navy text-white hover:bg-ink`;
 
 function formatRange({ startAt, endAt }: AgendaItem) {
   const start = `${formatLongDay(startAt)}, ${formatTime(startAt)}`;
@@ -71,11 +68,11 @@ function ItemRow({
             type="button"
             autoFocus
             onClick={onCancelDelete}
-            className={secondaryClass}
+            className={secondaryButton}
           >
             Tidak
           </button>
-          <button type="button" onClick={onDelete} className={primaryClass}>
+          <button type="button" onClick={onDelete} className={primaryButton}>
             Ya, hapus
           </button>
         </div>
@@ -85,7 +82,7 @@ function ItemRow({
             type="button"
             onClick={onEdit}
             aria-label={`Ubah ${item.title}`}
-            className={secondaryClass}
+            className={secondaryButton}
           >
             Ubah
           </button>
@@ -94,7 +91,7 @@ function ItemRow({
             id={`hapus-${item.id}`}
             onClick={onAskDelete}
             aria-label={`Hapus ${item.title}`}
-            className={secondaryClass}
+            className={secondaryButton}
           >
             Hapus
           </button>
@@ -136,7 +133,6 @@ export function AgendaManager({
     setEditing(target);
   }
 
-  // Tombol yang tadi difokus sudah hilang, jadi fokus dipindah ke judul halaman.
   function finish(text: string) {
     setEditing(null);
     setConfirmingId(null);
@@ -163,31 +159,18 @@ export function AgendaManager({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="font-display text-5xl leading-none font-bold text-navy outline-none sm:text-6xl"
-        >
-          Kelola kegiatan
-        </h1>
-        {editing === null ? (
-          <button
-            type="button"
-            onClick={() => open("new")}
-            className={primaryClass}
-          >
-            Tambah kegiatan
-          </button>
-        ) : null}
-      </div>
-      <p className="mt-2 max-w-prose text-lg text-muted">
-        Latihan, kumpul tim, dan acara liga. Pertandingan dan tagihan masuk ke
-        agenda dengan sendirinya.
-      </p>
-      <p role="status" className="my-4 min-h-6 font-semibold text-navy">
-        {message}
-      </p>
+      <ManagerHeader
+        ref={headingRef}
+        title="Kelola kegiatan"
+        addLabel="Tambah kegiatan"
+        onAdd={editing === null ? () => open("new") : null}
+        message={message}
+      >
+        <p className="mt-2 max-w-prose text-lg text-muted">
+          Latihan, kumpul tim, dan acara liga. Pertandingan dan tagihan masuk ke
+          agenda dengan sendirinya.
+        </p>
+      </ManagerHeader>
 
       {editing !== null ? (
         <AgendaForm

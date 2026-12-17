@@ -3,13 +3,29 @@ import Link from "next/link";
 import { PaymentBadge } from "@/components/patungan/payment-badge";
 import { PaymentProgress } from "@/components/patungan/payment-progress";
 import { ShareList } from "@/components/patungan/share-list";
-import { isOverdue, shareRange, summarizeShares } from "@/lib/bills";
-import { formatDate, formatRupiah } from "@/lib/format";
-import type { Bill } from "@/lib/types";
+import {
+  CLOSED_NOTE,
+  isOverdue,
+  shareRange,
+  summarizeShares,
+} from "@/lib/bills";
+import { formatDate, formatRupiah, formatShortDay } from "@/lib/format";
+import type { Bill, Match } from "@/lib/types";
 
-export function BillCard({ bill, today }: { bill: Bill; today: string }) {
+export function BillCard({
+  bill,
+  match,
+  today,
+}: {
+  bill: Bill;
+  /** Laga terkait, atau null untuk iuran satu musim. */
+  match: Match | null;
+  /** YYYY-MM-DD, WIB. */
+  today: string;
+}) {
   const summary = summarizeShares(bill.shares);
   const range = shareRange(bill.shares);
+  const hasShares = bill.shares.length > 0;
   const unit = bill.splitMethod === "per_team" ? "tim" : "orang";
 
   return (
@@ -23,7 +39,7 @@ export function BillCard({ bill, today }: { bill: Bill; today: string }) {
             {bill.title}
           </Link>
         </h3>
-        <PaymentBadge status={summary.status} />
+        {hasShares ? <PaymentBadge status={summary.status} /> : null}
       </div>
       {bill.description ? (
         <p className="mt-1 max-w-prose text-muted">{bill.description}</p>
@@ -40,21 +56,34 @@ export function BillCard({ bill, today }: { bill: Bill; today: string }) {
           </dd>
         </div>
         <div>
+          <dt className="text-sm text-muted">Untuk</dt>
+          <dd className="font-semibold">
+            {match
+              ? `${match.homeTeam.name} lawan ${match.awayTeam.name}, ${formatShortDay(match.matchDate)}`
+              : "Satu musim"}
+          </dd>
+        </div>
+        <div>
           <dt className="text-sm text-muted">Batas waktu</dt>
           <dd className="font-semibold">
             {bill.dueDate ? formatDate(bill.dueDate) : "Tidak ada"}
             {isOverdue(bill, today) ? " (sudah lewat)" : ""}
           </dd>
         </div>
-        <div>
-          <dt className="text-sm text-muted">Sudah bayar</dt>
-          <dd className="font-semibold">
-            {summary.paidCount} dari {summary.count} {unit}
-          </dd>
-        </div>
+        {hasShares ? (
+          <div>
+            <dt className="text-sm text-muted">Sudah bayar</dt>
+            <dd className="font-semibold">
+              {summary.paidCount} dari {summary.count} {unit}
+            </dd>
+          </div>
+        ) : null}
       </dl>
-      <PaymentProgress summary={summary} />
-      {bill.shares.length > 0 ? (
+      {hasShares ? <PaymentProgress summary={summary} /> : null}
+      {bill.status === "closed" ? (
+        <p className="mt-2 font-semibold">{CLOSED_NOTE}</p>
+      ) : null}
+      {hasShares ? (
         <details className="mt-3">
           <summary className="inline-block cursor-pointer py-2.5 font-semibold text-navy underline decoration-2 underline-offset-4 hover:decoration-4">
             Lihat siapa yang sudah bayar

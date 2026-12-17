@@ -1,4 +1,4 @@
-import type { Bill, BillShare } from "@/lib/types";
+import type { AdminBill, Bill, BillShare } from "@/lib/types";
 
 export type PaymentStatus = "unpaid" | "partial" | "paid";
 
@@ -6,6 +6,16 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   unpaid: "Belum lunas",
   partial: "Lunas sebagian",
   paid: "Lunas semua",
+};
+
+/** Keterangan untuk umum pada tagihan yang ditutup admin. */
+export const CLOSED_NOTE = "Tagihan ini sudah ditutup dan tidak ditagih lagi.";
+
+/** Perubahan status yang diizinkan dari tiap status tagihan. */
+export const NEXT_BILL_STATUS: Record<Bill["status"], Bill["status"][]> = {
+  open: ["closed", "cancelled"],
+  closed: ["open", "cancelled"],
+  cancelled: ["open"],
 };
 
 export type PaymentSummary = {
@@ -61,7 +71,7 @@ export function isOverdue(bill: Bill, today: string) {
 }
 
 /** Yang aktif dulu, tenggat terdekat di atas; yang selesai di bawah. */
-export function sortBills(bills: Bill[]) {
+export function sortBills<T extends Bill>(bills: T[]) {
   const rank = (bill: Bill) => (isActiveBill(bill) ? 0 : 1);
   return [...bills].sort(
     (a, b) =>
@@ -69,4 +79,44 @@ export function sortBills(bills: Bill[]) {
       (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
       a.id - b.id,
   );
+}
+
+/** Uang yang belum masuk; tanpa peserta, seluruh total biaya dianggap belum masuk. */
+export function amountDue(bill: AdminBill) {
+  if (bill.shares.length === 0) return bill.totalAmount;
+  const { total, collected } = summarizeShares(bill.shares);
+  return total - collected;
+}
+
+export type AdminBillGroup<T extends Bill = Bill> = {
+  key: "active" | "done" | "cancelled";
+  label: string;
+  bills: T[];
+};
+
+/** Tagihan menurut pekerjaan admin. Kelompok kosong tidak ikut. */
+export function groupBillsForAdmin<T extends Bill>(
+  bills: T[],
+): AdminBillGroup<T>[] {
+  const sorted = sortBills(bills);
+  const groups: AdminBillGroup<T>[] = [
+    {
+      key: "active",
+      label: "Masih ditagih",
+      bills: sorted.filter(isActiveBill),
+    },
+    {
+      key: "done",
+      label: "Selesai",
+      bills: sorted.filter(
+        (bill) => bill.status !== "cancelled" && !isActiveBill(bill),
+      ),
+    },
+    {
+      key: "cancelled",
+      label: "Dibatalkan",
+      bills: sorted.filter((bill) => bill.status === "cancelled"),
+    },
+  ];
+  return groups.filter((group) => group.bills.length > 0);
 }

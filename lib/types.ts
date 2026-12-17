@@ -19,6 +19,9 @@ export type Match = {
   awayScore: number | null;
 };
 
+/** Laga di panel admin, beserta catatan panitia. */
+export type AdminMatch = Match & { notes: string | null };
+
 /** Isi halaman detail pertandingan. */
 export type MatchDetail = {
   match: Match;
@@ -59,11 +62,16 @@ export type TeamProfile = {
   results: Match[];
 };
 
+/** Pemain aktif beserta timnya. */
+export type Player = { id: number; name: string; team: Team };
+
 export type BillShare = {
   id: number;
   /** Nama tim atau pemain yang ditagih. */
   name: string;
   team: Team | null;
+  /** Terisi bila yang ditagih seorang pemain, bukan tim. */
+  playerId: number | null;
   amount: number;
   status: "unpaid" | "paid";
   /** ISO 8601; hanya terisi bila sudah dibayar. */
@@ -83,6 +91,9 @@ export type Bill = {
   matchId: number | null;
   shares: BillShare[];
 };
+
+/** Tagihan di panel admin, beserta total biaya yang ditulis admin. */
+export type AdminBill = Bill & { totalAmount: number };
 
 export type AgendaCategory = "training" | "meeting" | "event" | "other";
 
