@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-navy: #0b1f4b;
+  --color-navy: #021347; /* diambil dari logo klub */
   --color-ink: #14213d;
   --color-muted: #4a5878;
   --color-line: #c9d3e6;

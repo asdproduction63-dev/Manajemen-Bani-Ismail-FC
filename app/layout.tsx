@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -18,12 +18,41 @@ const barlowCondensed = Barlow_Condensed({
   style: ["normal", "italic"],
 });
 
+/** Alamat situs untuk gambar pratinjau tautan: domain produksi Vercel bila ada. */
+function siteUrl() {
+  const host =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  return new URL(host ? `https://${host}` : "http://localhost:3000");
+}
+
+const description = `Klasemen, jadwal, dan hasil pertandingan liga internal ${SITE_NAME}.`;
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: {
     default: `Klasemen dan jadwal | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: `Klasemen, jadwal, dan hasil pertandingan liga internal ${SITE_NAME}.`,
+  description,
+  applicationName: SITE_NAME,
+  // Pratinjau saat tautan dibagikan; gambarnya dari app/opengraph-image.png.
+  openGraph: {
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description,
+    locale: "id_ID",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
+  appleWebApp: {
+    capable: true,
+    title: "Bani Ismail FC",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#021347",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
