@@ -11,8 +11,7 @@ import { TeamStats } from "@/components/team-stats";
 import { getTeamProfile } from "@/lib/data/league";
 import { fixtureFilterHref } from "@/lib/fixture-filter";
 
-const sectionTitle =
-  "mb-4 font-display text-3xl font-bold leading-none text-navy sm:text-4xl";
+const sectionTitle = "mb-4 title-section";
 
 export async function generateMetadata({
   params,
@@ -33,7 +32,7 @@ async function TeamDetail({ id }: { id: string }) {
 
   return (
     <>
-      <section className="bg-navy text-white">
+      <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
         <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
           <Link
             href="/klasemen"
@@ -44,7 +43,7 @@ async function TeamDetail({ id }: { id: string }) {
         </div>
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pt-3 pb-8 sm:px-6 sm:pb-12">
           <div className="min-w-0">
-            <h1 className="flex items-center gap-3 font-display text-[clamp(2.5rem,9vw,4.5rem)] leading-[0.95] font-bold">
+            <h1 className="flex items-center gap-3 font-display text-[clamp(2.5rem,9vw,4.5rem)] leading-[0.9] font-bold uppercase italic">
               <TeamColor color={standing.team.color} />
               <span className="min-w-0 break-words">{standing.team.name}</span>
             </h1>

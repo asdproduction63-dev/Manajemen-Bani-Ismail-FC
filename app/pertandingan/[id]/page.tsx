@@ -55,7 +55,7 @@ async function MatchDetail({ id }: { id: string }) {
 
   return (
     <>
-      <section className="bg-navy text-white">
+      <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
         <div className="mx-auto max-w-6xl px-4 pt-1 pb-5 sm:px-6 sm:pb-8">
           <Link
             href={back.href}

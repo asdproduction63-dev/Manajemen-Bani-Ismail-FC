@@ -1,14 +1,18 @@
+import { PageHeroSkeleton } from "@/components/page-hero";
+
+/** Kerangka halaman detail: kepala biru tua lalu beberapa baris isi. */
 export function PageSkeleton({ label }: { label: string }) {
   return (
     <div role="status">
       <p className="sr-only">{label}</p>
-      <div aria-hidden="true">
-        <div className="h-56 bg-navy sm:h-80" />
-        <div className="mx-auto max-w-6xl space-y-3 px-4 py-8 sm:px-6">
-          <div className="h-11 rounded-[4px] bg-tint" />
-          <div className="h-11 rounded-[4px] bg-tint" />
-          <div className="h-11 rounded-[4px] bg-tint" />
-        </div>
+      <PageHeroSkeleton />
+      <div
+        aria-hidden="true"
+        className="mx-auto max-w-4xl space-y-3 px-4 py-8 sm:px-6"
+      >
+        <div className="bone h-11" />
+        <div className="bone h-11" />
+        <div className="bone h-11" />
       </div>
     </div>
   );

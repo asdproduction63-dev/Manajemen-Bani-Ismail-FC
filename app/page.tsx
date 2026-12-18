@@ -9,8 +9,7 @@ import { StandingsTable } from "@/components/standings-table";
 import { getHomeData } from "@/lib/data/home";
 import { SITE_NAME } from "@/lib/site";
 
-const sectionTitle =
-  "mb-4 font-display text-3xl font-bold leading-none text-navy sm:text-4xl";
+const sectionTitle = "mb-4 title-section";
 
 async function HomeContent() {
   // Data dibaca saat permintaan masuk, bukan saat build.
@@ -19,9 +18,9 @@ async function HomeContent() {
 
   if (!data) {
     return (
-      <section className="bg-navy text-white">
+      <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          <h2 className="font-display text-3xl leading-none font-bold sm:text-4xl">
+          <h2 className="font-display text-3xl leading-none font-bold uppercase italic sm:text-4xl">
             Musim belum dimulai
           </h2>
           <p className="mt-3 max-w-prose text-ondark">

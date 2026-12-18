@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 
 import { MatchDays } from "@/components/match-days";
 import { getResults } from "@/lib/data/results";
@@ -63,23 +64,25 @@ async function ResultsContent() {
 
 export default function ResultsPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="title-page">Hasil</h1>
-      <Suspense
-        fallback={
-          <div role="status" className="mt-9">
-            <p className="sr-only">Memuat hasil pertandingan</p>
-            <div aria-hidden="true" className="space-y-3">
-              <div className="h-6 w-48 rounded-[4px] bg-tint" />
-              <div className="h-14 rounded-[4px] bg-tint" />
-              <div className="h-14 rounded-[4px] bg-tint" />
-              <div className="h-14 rounded-[4px] bg-tint" />
+    <>
+      <PageHero title="Hasil" />
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        <Suspense
+          fallback={
+            <div role="status" className="mt-9">
+              <p className="sr-only">Memuat hasil pertandingan</p>
+              <div aria-hidden="true" className="space-y-3">
+                <div className="h-6 w-48 bone" />
+                <div className="h-14 bone" />
+                <div className="h-14 bone" />
+                <div className="h-14 bone" />
+              </div>
             </div>
-          </div>
-        }
-      >
-        <ResultsContent />
-      </Suspense>
-    </div>
+          }
+        >
+          <ResultsContent />
+        </Suspense>
+      </div>
+    </>
   );
 }

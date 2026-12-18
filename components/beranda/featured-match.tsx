@@ -11,7 +11,10 @@ export function FeaturedMatch({
   seasonName: string;
 }) {
   return (
-    <section aria-labelledby="laga-sorotan" className="bg-navy text-white">
+    <section
+      aria-labelledby="laga-sorotan"
+      className="hero-cut bg-navy pb-7 text-white sm:pb-12"
+    >
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6">
           <h2 id="laga-sorotan" className="text-lg font-semibold">

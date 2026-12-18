@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 
 import { BillCard } from "@/components/patungan/bill-card";
 import { PaymentProgress } from "@/components/patungan/payment-progress";
@@ -12,8 +13,7 @@ import { todayInJakarta } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Uang patungan" };
 
-const sectionTitle =
-  "mb-4 font-display text-3xl font-bold leading-none text-navy sm:text-4xl";
+const sectionTitle = "mb-4 title-section";
 
 async function BillsContent() {
   // Data dan tanggal hari ini dibaca saat permintaan masuk, bukan saat build.
@@ -101,20 +101,19 @@ export default function BillsPage() {
   return (
     <>
       <RefreshOnReturn />
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="title-page">Uang patungan</h1>
-        <p className="mt-2 max-w-prose text-lg text-muted">
-          Siapa yang sudah bayar dan berapa yang masih kurang. Bayar lewat
-          transfer ke pengelola, lalu admin menandainya lunas.
-        </p>
+      <PageHero title="Uang patungan">
+        Siapa yang sudah bayar dan berapa yang masih kurang. Bayar lewat
+        transfer ke pengelola, lalu admin menandainya lunas.
+      </PageHero>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         <Suspense
           fallback={
             <div role="status" className="mt-6">
               <p className="sr-only">Memuat tagihan patungan</p>
               <div aria-hidden="true" className="space-y-4">
-                <div className="h-28 rounded-[4px] bg-navy" />
-                <div className="h-40 rounded-[4px] bg-tint" />
-                <div className="h-40 rounded-[4px] bg-tint" />
+                <div className="h-28 bone" />
+                <div className="h-40 bone" />
+                <div className="h-40 bone" />
               </div>
             </div>
           }

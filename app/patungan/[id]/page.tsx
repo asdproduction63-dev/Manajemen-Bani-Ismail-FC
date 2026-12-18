@@ -24,8 +24,7 @@ import {
   todayInJakarta,
 } from "@/lib/format";
 
-const sectionTitle =
-  "mb-4 font-display text-3xl font-bold leading-none text-navy sm:text-4xl";
+const sectionTitle = "mb-4 title-section";
 
 export async function generateMetadata({
   params,
@@ -46,7 +45,7 @@ async function BillDetail({ id }: { id: string }) {
 
   return (
     <>
-      <section className="bg-navy text-white">
+      <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
         <div className="mx-auto max-w-4xl px-4 pt-1 pb-8 sm:px-6 sm:pb-12">
           <Link
             href="/patungan"
@@ -54,7 +53,7 @@ async function BillDetail({ id }: { id: string }) {
           >
             <span aria-hidden="true">←</span> Semua tagihan
           </Link>
-          <h1 className="mt-2 font-display text-4xl leading-none font-bold break-words sm:text-6xl">
+          <h1 className="mt-2 font-display text-4xl leading-[0.9] font-bold break-words uppercase italic sm:text-6xl">
             {bill.title}
           </h1>
           {bill.description ? (

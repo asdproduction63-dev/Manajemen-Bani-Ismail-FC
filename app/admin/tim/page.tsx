@@ -20,9 +20,9 @@ export default function TeamsAdminPage() {
           <div role="status">
             <p className="sr-only">Memuat tim</p>
             <div aria-hidden="true" className="space-y-4">
-              <div className="h-14 w-60 max-w-full rounded-[4px] bg-tint" />
-              <div className="h-16 rounded-[4px] bg-tint" />
-              <div className="h-16 rounded-[4px] bg-tint" />
+              <div className="h-14 w-60 max-w-full bone" />
+              <div className="h-16 bone" />
+              <div className="h-16 bone" />
             </div>
           </div>
         }

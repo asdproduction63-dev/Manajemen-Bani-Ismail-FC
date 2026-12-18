@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/site";
+import { Wordmark } from "@/components/wordmark";
 
 export function SiteFooter() {
   return (
     <footer className="bg-navy text-ondark">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 py-8 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-6 gap-y-4 px-4 py-10 sm:px-6">
         <div>
-          <p className="font-display text-xl font-bold text-white">
-            {SITE_NAME}
-          </p>
-          <p className="mt-1 max-w-prose">Semua jam dalam WIB.</p>
+          <Wordmark tone="dark" />
+          <p className="mt-3 max-w-prose">Semua jam dalam WIB.</p>
         </div>
         <Link
           href="/masuk"

@@ -22,7 +22,8 @@ function TeamName({ team, isLink }: { team: Team; isLink: boolean }) {
   );
 }
 
-const nameClass = "min-w-0 font-display font-bold leading-[0.95] break-words";
+const nameClass =
+  "min-w-0 font-display font-bold italic leading-[0.95] break-words";
 
 /** Kata terpanjang yang masih muat di samping lingkaran dengan huruf besar. */
 const LONG_WORD = 8;
@@ -88,7 +89,9 @@ export function MatchFaceOff({
             </span>
             <span className="text-sm sm:text-base">
               <span className="sr-only">semula pukul </span>
-              <span className="line-through">{formatTime(match.matchDate)}</span>
+              <span className="line-through">
+                {formatTime(match.matchDate)}
+              </span>
             </span>
           </>
         ) : (

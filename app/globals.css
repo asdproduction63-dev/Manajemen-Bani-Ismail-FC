@@ -14,14 +14,61 @@
   --font-display: var(--font-barlow-condensed);
 }
 
-/* Judul memakai huruf condensed tebal ala papan skor; dua ukuran saja supaya
-   setiap halaman terasa satu keluarga. */
+/* Judul memakai huruf condensed tebal, miring, dan kapital ala nomor punggung
+   jersey: itu yang membuat situs terasa sporty. Jarak huruf dibiarkan rapat
+   supaya tetap elegan. Dua ukuran saja supaya setiap halaman satu keluarga. */
 @utility title-page {
-  @apply font-display text-5xl leading-none font-bold text-navy sm:text-6xl;
+  @apply font-display text-5xl leading-[0.9] font-bold text-navy uppercase italic sm:text-7xl;
 }
 
 @utility title-section {
-  @apply font-display text-3xl leading-none font-bold text-navy sm:text-4xl;
+  @apply font-display text-3xl leading-none font-bold text-navy uppercase italic sm:text-4xl;
+}
+
+/* Motif situs: tepi bawah biru tua dipotong miring seperti selempang jersey.
+   Dipakai hanya pada kepala halaman, jadi tetap terasa sebagai tanda. */
+@utility hero-cut {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.75rem), 0 100%);
+  @media (width >= 40rem) {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), 0 100%);
+  }
+}
+
+/* Kerangka saat halaman dimuat. Kilau menyapu miring searah motif, berhenti
+   begitu isi datang, dan diam bagi yang memilih gerak dikurangi. */
+@utility bone {
+  border-radius: 4px;
+  background: linear-gradient(
+      105deg,
+      var(--color-tint) 35%,
+      #f9fbfe 50%,
+      var(--color-tint) 65%
+    )
+    var(--color-tint);
+  background-size: 250% 100%;
+  animation: bone-sweep 1.3s ease-in-out infinite;
+}
+
+@utility bone-dark {
+  border-radius: 4px;
+  background: linear-gradient(
+      105deg,
+      rgb(255 255 255 / 0.08) 35%,
+      rgb(255 255 255 / 0.2) 50%,
+      rgb(255 255 255 / 0.08) 65%
+    )
+    rgb(255 255 255 / 0.08);
+  background-size: 250% 100%;
+  animation: bone-sweep 1.3s ease-in-out infinite;
+}
+
+@keyframes bone-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 @layer base {

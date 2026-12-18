@@ -27,9 +27,9 @@ export default function AgendaAdminPage() {
             <div role="status">
               <p className="sr-only">Memuat kegiatan</p>
               <div aria-hidden="true" className="space-y-4">
-                <div className="h-14 w-72 max-w-full rounded-[4px] bg-tint" />
-                <div className="h-24 rounded-[4px] bg-tint" />
-                <div className="h-24 rounded-[4px] bg-tint" />
+                <div className="h-14 w-72 max-w-full bone" />
+                <div className="h-24 bone" />
+                <div className="h-24 bone" />
               </div>
             </div>
           }

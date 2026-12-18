@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 
 import { AgendaFilter } from "@/components/agenda/agenda-filter";
 import { AgendaList } from "@/components/agenda/agenda-list";
@@ -56,21 +57,19 @@ export default function AgendaPage({ searchParams }: PageProps<"/agenda">) {
   return (
     <>
       <RefreshOnReturn />
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="title-page">Agenda</h1>
-        <p className="mt-2 mb-8 max-w-prose text-lg text-muted">
-          Pertandingan, batas bayar patungan, dan kegiatan liga dalam satu
-          daftar.
-        </p>
+      <PageHero title="Agenda">
+        Pertandingan, batas bayar patungan, dan kegiatan liga dalam satu daftar.
+      </PageHero>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         <Suspense
           fallback={
             <div role="status">
               <p className="sr-only">Memuat agenda</p>
               <div aria-hidden="true" className="space-y-3">
-                <div className="h-9 w-40 rounded-[4px] bg-tint" />
-                <div className="h-16 rounded-[4px] bg-tint" />
-                <div className="h-16 rounded-[4px] bg-tint" />
-                <div className="h-16 rounded-[4px] bg-tint" />
+                <div className="h-9 w-40 bone" />
+                <div className="h-16 bone" />
+                <div className="h-16 bone" />
+                <div className="h-16 bone" />
               </div>
             </div>
           }

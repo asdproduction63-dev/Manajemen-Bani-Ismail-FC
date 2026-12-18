@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 
 import { MatchDays } from "@/components/match-days";
 import { FixtureFilters } from "@/components/jadwal/fixture-filters";
@@ -106,27 +107,29 @@ async function FixturesContent({
 
 export default function FixturesPage({ searchParams }: PageProps<"/jadwal">) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="title-page">Jadwal</h1>
-      <Suspense
-        fallback={
-          <div role="status" className="mt-9">
-            <p className="sr-only">Memuat jadwal</p>
-            <div aria-hidden="true" className="space-y-3">
-              <div className="h-6 w-48 rounded-[4px] bg-tint" />
-              <div className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-[1fr_1fr_6rem]">
-                <div className="h-16 rounded-[4px] bg-tint" />
-                <div className="h-16 rounded-[4px] bg-tint" />
+    <>
+      <PageHero title="Jadwal" />
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        <Suspense
+          fallback={
+            <div role="status" className="mt-9">
+              <p className="sr-only">Memuat jadwal</p>
+              <div aria-hidden="true" className="space-y-3">
+                <div className="h-6 w-48 bone" />
+                <div className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-[1fr_1fr_6rem]">
+                  <div className="h-16 bone" />
+                  <div className="h-16 bone" />
+                </div>
+                <div className="h-14 bone" />
+                <div className="h-14 bone" />
+                <div className="h-14 bone" />
               </div>
-              <div className="h-14 rounded-[4px] bg-tint" />
-              <div className="h-14 rounded-[4px] bg-tint" />
-              <div className="h-14 rounded-[4px] bg-tint" />
             </div>
-          </div>
-        }
-      >
-        <FixturesContent searchParams={searchParams} />
-      </Suspense>
-    </div>
+          }
+        >
+          <FixturesContent searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }

@@ -40,10 +40,10 @@ export default function MatchesAdminPage() {
           <div role="status">
             <p className="sr-only">Memuat pertandingan</p>
             <div aria-hidden="true" className="space-y-3">
-              <div className="h-14 w-80 max-w-full rounded-[4px] bg-tint" />
-              <div className="h-16 rounded-[4px] bg-tint" />
-              <div className="h-16 rounded-[4px] bg-tint" />
-              <div className="h-16 rounded-[4px] bg-tint" />
+              <div className="h-14 w-80 max-w-full bone" />
+              <div className="h-16 bone" />
+              <div className="h-16 bone" />
+              <div className="h-16 bone" />
             </div>
           </div>
         }
