@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { saveResultWithGoals } from "@/lib/db/mutations/match-goals";
 import { setSquadLimit, transferPlayer } from "@/lib/db/mutations/transfers";
-import { querySquads } from "@/lib/db/queries/players";
+import { queryPlayerStats, querySquads } from "@/lib/db/queries/players";
 import {
   queryActiveSeasonRules,
   queryTransfers,
@@ -246,5 +246,57 @@ describe("teamAt dan rosterAt", () => {
     expect(
       rosterAt([andi], transfers, [], 3, "2026-12-13T00:00:00.000Z"),
     ).toEqual([]);
+  });
+});
+
+describe("statistik pemain yang pindah tim", () => {
+  it("menjumlahkan semua tim dan merinci per tim", async () => {
+    const m1 = await addMatch(
+      db,
+      seasonId,
+      t.Merah,
+      t.Putih,
+      null,
+      "scheduled",
+      S1_A,
+    );
+    await saveResultWithGoals(
+      db,
+      { matchId: m1, status: "finished", homeScore: 1, awayScore: 0 },
+      [{ teamId: t.Merah, scorerId: p.andi, assistId: p.budi }],
+    );
+    await transferPlayer(
+      db,
+      { playerId: p.andi, toTeamId: t.Putih },
+      null,
+      new Date("2026-12-07T12:00:00+07:00"),
+    );
+    const m2 = await addMatch(
+      db,
+      seasonId,
+      t.Putih,
+      t.Hijau,
+      null,
+      "scheduled",
+      S2,
+    );
+    await saveResultWithGoals(
+      db,
+      { matchId: m2, status: "finished", homeScore: 2, awayScore: 0 },
+      [
+        { teamId: t.Putih, scorerId: p.andi, assistId: null },
+        { teamId: t.Putih, scorerId: p.caca, assistId: p.andi },
+      ],
+    );
+    const andi = (await queryPlayerStats(db, seasonId)).find(
+      (stat) => stat.name === "Andi",
+    );
+    expect(andi).toMatchObject({ goals: 2, assists: 1, team: { id: t.Putih } });
+    expect(
+      andi?.byTeam.map(({ team, goals, assists }) => [team.id, goals, assists]),
+    ).toEqual([
+      [t.Putih, 1, 1],
+      [t.Merah, 1, 0],
+    ]);
   });
 });

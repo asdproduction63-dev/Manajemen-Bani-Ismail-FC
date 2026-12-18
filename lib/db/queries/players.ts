@@ -75,12 +75,21 @@ type StatRow = {
   team_color: string | null;
   goals: number | string;
   assists: number | string;
+  by_team: {
+    id: number;
+    name: string;
+    short_name: string;
+    color: string | null;
+    goals: number;
+    assists: number;
+  }[];
 };
 
 /**
  * Gol dan assist per pemain dari laga yang selesai di musim ini, seperti
  * klasemen yang juga hanya menghitung laga selesai. Urut gol, lalu assist,
- * lalu nama. Pemain tanpa gol maupun assist tidak ikut.
+ * lalu nama. Pemain tanpa gol maupun assist tidak ikut. Totalnya mencakup
+ * semua tim pemain itu; rinciannya mengikuti tim pada match_goals.team_id.
  */
 export async function queryPlayerStats(
   db: Executor,
@@ -88,20 +97,30 @@ export async function queryPlayerStats(
 ): Promise<PlayerStat[]> {
   const { rows } = await db.execute(sql`
     with counted as (
-      select g.scorer_id as player_id, 1 as goals, 0 as assists
+      select g.scorer_id as player_id, g.team_id, 1 as goals, 0 as assists
       from ${matchGoals} g join ${matches} m on m.id = g.match_id
       where m.season_id = ${seasonId} and m.status = 'finished'
       union all
-      select g.assist_id, 0, 1
+      select g.assist_id, g.team_id, 0, 1
       from ${matchGoals} g join ${matches} m on m.id = g.match_id
       where m.season_id = ${seasonId} and m.status = 'finished'
         and g.assist_id is not null
+    ),
+    per_team as (
+      select c.player_id, x.id, x.name, x.short_name, x.color,
+        sum(c.goals)::int as goals, sum(c.assists)::int as assists
+      from counted c join ${teams} x on x.id = c.team_id
+      group by c.player_id, x.id
     )
     select p.id, p.name, p.jersey_number, t.id as team_id, t.name as team_name,
       t.short_name as team_short_name, t.color as team_color,
-      sum(c.goals)::int as goals, sum(c.assists)::int as assists
-    from counted c
-    join ${players} p on p.id = c.player_id
+      sum(pt.goals)::int as goals, sum(pt.assists)::int as assists,
+      json_agg(json_build_object(
+        'id', pt.id, 'name', pt.name, 'short_name', pt.short_name,
+        'color', pt.color, 'goals', pt.goals, 'assists', pt.assists
+      ) order by pt.goals desc, pt.assists desc, pt.name asc) as by_team
+    from per_team pt
+    join ${players} p on p.id = pt.player_id
     join ${teams} t on t.id = p.team_id
     group by p.id, t.id
     order by goals desc, assists desc, p.name asc, p.id asc
@@ -118,6 +137,19 @@ export async function queryPlayerStats(
     },
     goals: Number(row.goals),
     assists: Number(row.assists),
+    byTeam: (typeof row.by_team === "string"
+      ? (JSON.parse(row.by_team) as StatRow["by_team"])
+      : row.by_team
+    ).map((item) => ({
+      team: {
+        id: Number(item.id),
+        name: item.name,
+        shortName: item.short_name,
+        color: item.color,
+      },
+      goals: Number(item.goals),
+      assists: Number(item.assists),
+    })),
   }));
 }
 

@@ -132,7 +132,13 @@ export type PlayerStat = {
   id: number;
   name: string;
   jerseyNumber: number | null;
+  /** Tim pemain sekarang. */
   team: Team;
   goals: number;
   assists: number;
+  /**
+   * Rincian per tim tempat gol dan assist itu dicetak. Lebih dari satu baris
+   * bila pemain pernah pindah tim; urut gol, assist, lalu nama tim.
+   */
+  byTeam: { team: Team; goals: number; assists: number }[];
 };

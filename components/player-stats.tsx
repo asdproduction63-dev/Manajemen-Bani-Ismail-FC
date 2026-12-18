@@ -4,6 +4,27 @@ import type { PlayerStat } from "@/lib/types";
 
 const count = (value: number, unit: string) => `${value} ${unit}`;
 
+/**
+ * Rincian per tim untuk pemain yang pernah pindah, mis. "Biru 1 gol; Hitam 1
+ * gol, 2 assist". Kosong bila semua dicetak untuk satu tim.
+ */
+export function teamBreakdown(player: PlayerStat): string {
+  if (player.byTeam.length < 2) return "";
+  return player.byTeam
+    .map(({ team, goals, assists }) =>
+      [
+        team.shortName,
+        [
+          goals > 0 ? count(goals, "gol") : "",
+          assists > 0 ? count(assists, "assist") : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      ].join(" "),
+    )
+    .join("; ");
+}
+
 /** Pemain dengan gol dan assist sama berbagi peringkat. */
 function rankOf(stats: PlayerStat[], index: number) {
   let rank = index;
@@ -48,6 +69,14 @@ function BestPlayer({ players }: { players: PlayerStat[] }) {
       <p className="mt-4 font-display text-2xl font-semibold tabular-nums">
         {count(first.goals, "gol")}, {count(first.assists, "assist")}
       </p>
+      {players.map((player) =>
+        teamBreakdown(player) ? (
+          <p key={player.id} className="mt-1 text-ondark">
+            {players.length > 1 ? `${player.name}: ` : ""}
+            Per tim: {teamBreakdown(player)}
+          </p>
+        ) : null,
+      )}
     </div>
   );
 }
@@ -108,6 +137,11 @@ export function PlayerStats({ stats }: { stats: PlayerStat[] }) {
                     {player.team.shortName}
                   </span>
                 </span>
+                {teamBreakdown(player) ? (
+                  <span className="mt-0.5 block font-sans text-sm font-normal text-muted">
+                    Per tim: {teamBreakdown(player)}
+                  </span>
+                ) : null}
               </th>
               <td className="text-center font-bold text-navy">
                 {player.goals}

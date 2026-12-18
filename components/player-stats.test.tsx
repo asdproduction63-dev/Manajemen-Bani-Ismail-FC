@@ -13,6 +13,7 @@ const stat = (name: string, goals: number, assists: number): PlayerStat => ({
   team,
   goals,
   assists,
+  byTeam: [{ team, goals, assists }],
 });
 const text = (html: string) =>
   html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -38,6 +39,28 @@ describe("PlayerStats", () => {
       ),
     );
     expect(html).toMatch(/Pemain terbaik \(sama kuat\)/);
+  });
+
+  it("merinci gol dan assist per tim untuk pemain yang pernah pindah", () => {
+    const biru = { id: 2, name: "Tim Biru", shortName: "Biru", color: null };
+    const pindahan = {
+      ...stat("Fahmi", 3, 2),
+      team: biru,
+      byTeam: [
+        { team, goals: 2, assists: 0 },
+        { team: biru, goals: 1, assists: 2 },
+      ],
+    };
+    const html = text(
+      renderToStaticMarkup(
+        <PlayerStats stats={[stat("Andi", 4, 0), pindahan]} />,
+      ),
+    );
+    expect(html).toMatch(
+      /Fahmi Biru Per tim: Merah 2 gol; Biru 1 gol, 2 assist 3 2/,
+    );
+    // Pemain satu tim tidak diberi rincian.
+    expect(html).not.toMatch(/Andi[^F]*Per tim/);
   });
 
   it("menjelaskan kapan statistik muncul bila belum ada gol", () => {
