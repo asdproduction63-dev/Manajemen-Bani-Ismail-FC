@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FeaturedMatch } from "@/components/beranda/featured-match";
 import { FixtureList } from "@/components/fixture-list";
 import { HomeSkeleton } from "@/components/beranda/home-skeleton";
+import { InstallApp } from "@/components/beranda/install-app";
 import { ResultList } from "@/components/result-list";
 import { StandingsTable } from "@/components/standings-table";
 import { getHomeData } from "@/lib/data/home";
@@ -37,6 +38,7 @@ async function HomeContent() {
   return (
     <>
       <FeaturedMatch match={featured} seasonName={seasonName} />
+      <InstallApp />
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-14">
         <section id="klasemen" aria-labelledby="judul-klasemen">

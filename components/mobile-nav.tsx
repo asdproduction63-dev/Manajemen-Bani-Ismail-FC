@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { isActivePath, NAV_ITEMS } from "@/components/nav-items";
+// Dimuat di semua halaman supaya tawaran pasang aplikasi tidak terlewat.
+import "@/lib/install-prompt";
 
 /**
  * Menu bawah untuk HP, dalam jangkauan jempol. Penanda menu aktif berupa
