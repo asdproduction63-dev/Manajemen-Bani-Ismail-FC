@@ -5,7 +5,9 @@ import { getDb } from "@/lib/db";
 import { queryAdminMatches } from "@/lib/db/queries/matches";
 import { queryMatchGoals, querySquads } from "@/lib/db/queries/players";
 import { findActiveSeason } from "@/lib/db/queries/seasons";
+import { queryTransfers } from "@/lib/db/queries/transfers";
 import { queryTeams } from "@/lib/db/queries/teams";
+import type { Transfer } from "@/lib/transfers";
 import type { AdminMatch, MatchGoal, SquadPlayer, Team } from "@/lib/types";
 
 export type AdminMatchesData = {
@@ -16,6 +18,8 @@ export type AdminMatchesData = {
   players: SquadPlayer[];
   /** Gol yang sudah tercatat di laga musim ini. */
   goals: MatchGoal[];
+  /** Riwayat pindah tim, untuk mencari tim pemain pada tanggal laga. */
+  transfers: Transfer[];
 };
 
 /** Semua laga musim aktif, apa pun statusnya. */
@@ -29,11 +33,12 @@ export async function getAdminMatches(): Promise<AdminMatchesData | null> {
   const season = await findActiveSeason(db);
   if (!season) return null;
 
-  const [teams, matches, players, goals] = await Promise.all([
+  const [teams, matches, players, goals, transfers] = await Promise.all([
     queryTeams(db),
     queryAdminMatches(db, season.id),
     querySquads(db),
     queryMatchGoals(db, { seasonId: season.id }),
+    queryTransfers(db),
   ]);
-  return { seasonName: season.name, teams, matches, players, goals };
+  return { seasonName: season.name, teams, matches, players, goals, transfers };
 }

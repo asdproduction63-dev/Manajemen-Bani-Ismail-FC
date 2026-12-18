@@ -18,6 +18,7 @@ import type { GoalInput } from "@/lib/match-goals";
 import { MAX_SCORE, validateMatchResult } from "@/lib/match-result";
 import { matchOutcome, visibleScore } from "@/lib/match-status";
 import { previewStandings } from "@/lib/standings-preview";
+import { rosterAt, type Transfer } from "@/lib/transfers";
 import type { Match, MatchGoal, SquadPlayer, Team } from "@/lib/types";
 
 export type ScoreFormValues = {
@@ -32,6 +33,7 @@ export function ScoreForm({
   matches,
   now,
   players,
+  transfers,
   goals,
   onSave,
   onCancel,
@@ -44,6 +46,8 @@ export function ScoreForm({
   now: string;
   /** Semua pemain; yang dipakai hanya pemain kedua tim. */
   players: SquadPlayer[];
+  /** Riwayat pindah tim; pilihan pencetak gol mengikuti tim pada tanggal laga. */
+  transfers: Transfer[];
   /** Gol yang sudah tercatat di laga ini. */
   goals: MatchGoal[];
   onSave: (values: ScoreFormValues, goals: GoalInput[]) => Promise<SaveResult>;
@@ -227,8 +231,12 @@ export function ScoreForm({
             <GoalPicker
               team={match.homeTeam}
               score={scoreOf(values.homeScore)}
-              players={players.filter(
-                ({ teamId }) => teamId === match.homeTeam.id,
+              players={rosterAt(
+                players,
+                transfers,
+                goals,
+                match.homeTeam.id,
+                match.matchDate,
               )}
               rows={goalRows.home}
               onChange={(rows) => setGoalRows({ ...goalRows, home: rows })}
@@ -236,8 +244,12 @@ export function ScoreForm({
             <GoalPicker
               team={match.awayTeam}
               score={scoreOf(values.awayScore)}
-              players={players.filter(
-                ({ teamId }) => teamId === match.awayTeam.id,
+              players={rosterAt(
+                players,
+                transfers,
+                goals,
+                match.awayTeam.id,
+                match.matchDate,
               )}
               rows={goalRows.away}
               onChange={(rows) => setGoalRows({ ...goalRows, away: rows })}

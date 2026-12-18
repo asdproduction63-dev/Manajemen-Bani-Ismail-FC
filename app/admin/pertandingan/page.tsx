@@ -27,6 +27,7 @@ async function MatchesContent() {
       initialMatches={data.matches}
       teams={data.teams}
       players={data.players}
+      transfers={data.transfers}
       initialGoals={data.goals}
       seasonName={data.seasonName}
       now={new Date().toISOString()}

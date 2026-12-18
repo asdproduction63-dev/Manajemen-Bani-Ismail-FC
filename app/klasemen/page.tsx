@@ -5,8 +5,12 @@ import { PageHero } from "@/components/page-hero";
 
 import { PlayerStats } from "@/components/player-stats";
 import { StandingsTable } from "@/components/standings-table";
+import { TransferList, WindowNote } from "@/components/transfers";
 import { getPlayerStats } from "@/lib/data/players";
 import { getStandings } from "@/lib/data/standings";
+import { getTransferBoard } from "@/lib/data/transfers";
+import { getDb } from "@/lib/db";
+import { queryTransferWindow } from "@/lib/db/queries/transfers";
 
 export const metadata: Metadata = { title: "Klasemen" };
 
@@ -75,6 +79,32 @@ async function PlayerStatsContent() {
   );
 }
 
+async function TransferContent() {
+  await connection();
+  const [board, window] = await Promise.all([
+    getTransferBoard(),
+    queryTransferWindow(getDb(), new Date()),
+  ]);
+  if (!board) return null;
+  return (
+    <section aria-labelledby="judul-transfer" className="mt-14">
+      <h2 id="judul-transfer" className="mb-4 title-section">
+        Bursa transfer
+      </h2>
+      <div className="mb-6 bg-tint px-4 py-4 sm:px-6">
+        <WindowNote window={window} />
+      </div>
+      {board.transfers.length > 0 ? (
+        <TransferList transfers={board.transfers} />
+      ) : (
+        <p className="border-y border-line py-6 text-muted">
+          Belum ada pemain yang pindah tim musim ini.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function StandingsPage() {
   return (
     <>
@@ -111,6 +141,19 @@ export default function StandingsPage() {
           }
         >
           <PlayerStatsContent />
+        </Suspense>
+        <Suspense
+          fallback={
+            <div role="status" className="mt-14">
+              <p className="sr-only">Memuat bursa transfer</p>
+              <div aria-hidden="true" className="space-y-3">
+                <div className="h-9 w-52 bone" />
+                <div className="h-20 bone" />
+              </div>
+            </div>
+          }
+        >
+          <TransferContent />
         </Suspense>
       </div>
     </>

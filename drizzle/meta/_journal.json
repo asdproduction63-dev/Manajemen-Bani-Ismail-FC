@@ -43,6 +43,13 @@
       "when": 1797578159632,
       "tag": "0005_gol_pemain",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797605757011,
+      "tag": "0006_bursa_transfer",
+      "breakpoints": true
     }
   ]
 }

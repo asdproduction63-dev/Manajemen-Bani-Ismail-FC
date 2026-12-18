@@ -13,6 +13,7 @@ import { sendAdmin, type SaveResult } from "@/lib/admin-api";
 import type { MatchFormValues } from "@/lib/match-form";
 import { groupByDay, groupForAdmin } from "@/lib/match-groups";
 import { matchOutcome } from "@/lib/match-status";
+import type { Transfer } from "@/lib/transfers";
 import type { GoalInput } from "@/lib/match-goals";
 import type {
   AdminMatch,
@@ -37,6 +38,7 @@ export function MatchManager({
   initialMatches,
   teams,
   players,
+  transfers,
   initialGoals,
   seasonName,
   now,
@@ -44,6 +46,7 @@ export function MatchManager({
   initialMatches: AdminMatch[];
   teams: Team[];
   players: SquadPlayer[];
+  transfers: Transfer[];
   initialGoals: MatchGoal[];
   seasonName: string;
   /** Waktu server saat halaman dibuka, ISO 8601. */
@@ -158,6 +161,7 @@ export function MatchManager({
           matches={matches}
           now={now}
           players={players}
+          transfers={transfers}
           goals={goals.filter(({ matchId }) => matchId === editedMatch.id)}
           onSave={(values, matchGoals) =>
             saveScore(editedMatch, values, matchGoals)

@@ -9,6 +9,7 @@ import { LogoutButton } from "@/components/admin/logout-button";
 const ITEMS = [
   { href: "/admin/pertandingan", label: "Pertandingan" },
   { href: "/admin/tim", label: "Tim" },
+  { href: "/admin/transfer", label: "Transfer" },
   { href: "/admin/patungan", label: "Patungan" },
   { href: "/admin/agenda", label: "Kegiatan" },
 ];
@@ -21,7 +22,7 @@ export function AdminNav({ adminName }: { adminName: string }) {
         <span className="mr-1 hidden font-display sm:block text-xl font-semibold text-ondark">
           Admin
         </span>
-        <ul className="-mx-1.5 flex sm:mx-0">
+        <ul className="-mx-1.5 flex flex-wrap sm:mx-0">
           {ITEMS.map(({ href, label }) => {
             const isActive = pathname === href;
             return (

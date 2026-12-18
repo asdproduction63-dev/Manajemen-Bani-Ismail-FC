@@ -143,16 +143,27 @@ export const matchStatus = pgEnum("match_status", [
   "cancelled",
 ]);
 
-export const seasons = pgTable("seasons", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  name: varchar("name", { length: 120 }).notNull(),
-  startDate: date("start_date").notNull(),
-  endDate: date("end_date"),
-  status: seasonStatus("status").notNull().default("draft"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const seasons = pgTable(
+  "seasons",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    name: varchar("name", { length: 120 }).notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    status: seasonStatus("status").notNull().default("draft"),
+    /** Pemain aktif maksimal per tim untuk bursa transfer; null berarti tanpa batas. */
+    squadLimit: integer("squad_limit"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "seasons_squad_limit_positive",
+      sql`${table.squadLimit} is null or ${table.squadLimit} > 0`,
+    ),
+  ],
+);
 
 export const teams = pgTable("teams", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -266,6 +277,47 @@ export const matchGoals = pgTable(
     check(
       "match_goals_assist_not_scorer",
       sql`${table.assistId} is null or ${table.assistId} <> ${table.scorerId}`,
+    ),
+  ],
+);
+
+/**
+ * Riwayat pindah tim. Tim pemain saat ini tetap di players.team_id; tabel ini
+ * mencatat kapan ia pindah, supaya tim pemain pada tanggal laga lama bisa
+ * dihitung ulang.
+ */
+export const playerTransfers = pgTable(
+  "player_transfers",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    fromTeamId: integer("from_team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "restrict" }),
+    toTeamId: integer("to_team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "restrict" }),
+    seasonId: integer("season_id").references(() => seasons.id, {
+      onDelete: "set null",
+    }),
+    transferredAt: timestamp("transferred_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdBy: text("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+  },
+  (table) => [
+    index("player_transfers_player_idx").on(
+      table.playerId,
+      table.transferredAt,
+    ),
+    index("player_transfers_season_idx").on(table.seasonId),
+    check(
+      "player_transfers_distinct_teams",
+      sql`${table.fromTeamId} <> ${table.toTeamId}`,
     ),
   ],
 );
