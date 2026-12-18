@@ -200,7 +200,10 @@ export const matches = pgTable(
     index("matches_season_date_idx").on(table.seasonId, table.matchDate),
     index("matches_home_team_idx").on(table.homeTeamId),
     index("matches_away_team_idx").on(table.awayTeamId),
-    check("matches_distinct_teams", sql`${table.homeTeamId} <> ${table.awayTeamId}`),
+    check(
+      "matches_distinct_teams",
+      sql`${table.homeTeamId} <> ${table.awayTeamId}`,
+    ),
     check(
       "matches_scores_non_negative",
       sql`coalesce(${table.homeScore}, 0) >= 0 and coalesce(${table.awayScore}, 0) >= 0`,
@@ -229,6 +232,42 @@ export const players = pgTable(
       .defaultNow(),
   },
   (table) => [index("players_team_idx").on(table.teamId)],
+);
+
+/**
+ * Satu gol dalam satu laga: pencetaknya dan, bila ada, pemberi assist.
+ * Statistik pemain dihitung dari tabel ini, tidak disimpan terpisah.
+ */
+export const matchGoals = pgTable(
+  "match_goals",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    matchId: integer("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    /** Tim yang mendapat gol; pencetaknya pemain tim ini. */
+    teamId: integer("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "restrict" }),
+    scorerId: integer("scorer_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "restrict" }),
+    assistId: integer("assist_id").references(() => players.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("match_goals_match_idx").on(table.matchId),
+    index("match_goals_scorer_idx").on(table.scorerId),
+    index("match_goals_assist_idx").on(table.assistId),
+    check(
+      "match_goals_assist_not_scorer",
+      sql`${table.assistId} is null or ${table.assistId} <> ${table.scorerId}`,
+    ),
+  ],
 );
 
 export const billSplitMethod = pgEnum("bill_split_method", [

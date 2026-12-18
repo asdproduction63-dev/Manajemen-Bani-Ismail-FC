@@ -12,6 +12,7 @@ import {
 import { findActiveSeason } from "@/lib/db/queries/seasons";
 import { queryStandings } from "@/lib/db/queries/standings";
 import { parseId } from "@/lib/id";
+import { queryMatchGoals } from "@/lib/db/queries/players";
 import type { Match, MatchDetail, TeamProfile } from "@/lib/types";
 
 /** Batas daftar laga per tim; satu musim liga internal jauh di bawah angka ini. */
@@ -39,15 +40,19 @@ export async function getMatchDetail(id: string): Promise<MatchDetail | null> {
   return matchId ? getMatchDetailCached(matchId) : null;
 }
 
-async function getMatchDetailCached(matchId: number): Promise<MatchDetail | null> {
+async function getMatchDetailCached(
+  matchId: number,
+): Promise<MatchDetail | null> {
   "use cache";
-  cacheTag(MATCHES_TAG);
+  // STANDINGS_TAG ikut kedaluwarsa saat nama pemain berubah.
+  cacheTag(MATCHES_TAG, STANDINGS_TAG);
   cacheLife("minutes");
 
   const db = getDb();
-  const [match, context] = await Promise.all([
+  const [match, context, goals] = await Promise.all([
     queryMatchById(db, matchId),
     queryMatchContext(db, matchId),
+    queryMatchGoals(db, { matchId }),
   ]);
   if (!match || !context) return null;
 
@@ -57,7 +62,13 @@ async function getMatchDetailCached(matchId: number): Promise<MatchDetail | null
     excludeId: match.id,
     limit: MEETING_LIMIT,
   });
-  return { match, seasonName: context.seasonName, notes: context.notes, meetings };
+  return {
+    match,
+    seasonName: context.seasonName,
+    notes: context.notes,
+    meetings,
+    goals,
+  };
 }
 
 /** Statistik tim di musim aktif; null bila tim atau musim aktif tidak ada. */

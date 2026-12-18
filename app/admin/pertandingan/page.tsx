@@ -26,6 +26,8 @@ async function MatchesContent() {
     <MatchManager
       initialMatches={data.matches}
       teams={data.teams}
+      players={data.players}
+      initialGoals={data.goals}
       seasonName={data.seasonName}
       now={new Date().toISOString()}
     />

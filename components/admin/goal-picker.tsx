@@ -1,0 +1,143 @@
+"use client";
+
+import { useId } from "react";
+
+import type { MatchGoal, SquadPlayer, Team } from "@/lib/types";
+
+/** Pilihan satu baris gol; teks kosong berarti belum dipilih. */
+export type GoalRow = { scorerId: string; assistId: string };
+
+/** Baris gol awal dari gol yang sudah tercatat untuk tim ini. */
+export const toGoalRows = (goals: MatchGoal[], teamId: number): GoalRow[] =>
+  goals
+    .filter((goal) => goal.teamId === teamId)
+    .map((goal) => ({
+      scorerId: String(goal.scorer.id),
+      assistId: goal.assist ? String(goal.assist.id) : "",
+    }));
+
+/** Baris gol paling banyak yang ditampilkan, supaya salah ketik skor tidak membuat ratusan baris. */
+export const MAX_GOAL_ROWS = 30;
+
+const playerLabel = (player: SquadPlayer) =>
+  player.jerseyNumber == null
+    ? player.name
+    : `${player.jerseyNumber}. ${player.name}`;
+
+const selectClass =
+  "min-h-11 w-full min-w-0 rounded-[4px] border-2 border-muted bg-white px-2 py-2 text-base text-ink hover:border-navy";
+
+/**
+ * Pencetak gol dan assist satu tim, satu baris per gol sesuai skornya. Pemain
+ * nonaktif hanya muncul bila sudah tercatat di laga ini.
+ */
+export function GoalPicker({
+  team,
+  score,
+  players,
+  rows,
+  onChange,
+}: {
+  team: Team;
+  score: number;
+  /** Semua pemain tim ini. */
+  players: SquadPlayer[];
+  rows: GoalRow[];
+  onChange: (rows: GoalRow[]) => void;
+}) {
+  const id = useId();
+  const count = Math.min(score, MAX_GOAL_ROWS);
+  const chosen = new Set(rows.flatMap((row) => [row.scorerId, row.assistId]));
+  const options = players.filter(
+    (player) => player.isActive || chosen.has(String(player.id)),
+  );
+
+  function update(index: number, patch: Partial<GoalRow>) {
+    const next = Array.from(
+      { length: Math.max(rows.length, index + 1) },
+      (_, i) => rows[i] ?? { scorerId: "", assistId: "" },
+    );
+    next[index] = { ...next[index], ...patch };
+    // Assist tidak boleh pemain yang sama dengan pencetaknya.
+    if (next[index].assistId === next[index].scorerId)
+      next[index].assistId = "";
+    onChange(next);
+  }
+
+  return (
+    <fieldset className="min-w-0">
+      <legend className="font-display text-xl font-bold text-navy uppercase italic">
+        Gol {team.shortName}
+      </legend>
+      {count === 0 ? (
+        <p className="mt-1 text-sm text-muted">Belum ada gol.</p>
+      ) : options.length === 0 ? (
+        <p className="mt-1 text-sm text-muted">
+          Belum ada pemain {team.name}. Tambahkan lewat menu Tim, tombol Pemain,
+          supaya pencetak gol bisa dicatat.
+        </p>
+      ) : (
+        <ol className="mt-2 space-y-3">
+          {Array.from({ length: count }, (_, index) => {
+            const row = rows[index] ?? { scorerId: "", assistId: "" };
+            const scorerId = `${id}-gol-${index}`;
+            const assistId = `${id}-assist-${index}`;
+            return (
+              <li
+                key={index}
+                className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-2 gap-y-1 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)]"
+              >
+                <span className="pt-2.5 font-display text-xl font-bold text-navy tabular-nums">
+                  {index + 1}
+                </span>
+                <div className="min-w-0">
+                  <label htmlFor={scorerId} className="sr-only">
+                    Pencetak gol {index + 1} {team.name}
+                  </label>
+                  <select
+                    id={scorerId}
+                    value={row.scorerId}
+                    onChange={(event) =>
+                      update(index, { scorerId: event.target.value })
+                    }
+                    className={selectClass}
+                  >
+                    <option value="">Pencetak gol</option>
+                    {options.map((player) => (
+                      <option key={player.id} value={player.id}>
+                        {playerLabel(player)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-start-2 min-w-0 sm:col-start-3">
+                  <label htmlFor={assistId} className="sr-only">
+                    Assist gol {index + 1} {team.name}
+                  </label>
+                  <select
+                    id={assistId}
+                    value={row.assistId}
+                    disabled={!row.scorerId}
+                    onChange={(event) =>
+                      update(index, { assistId: event.target.value })
+                    }
+                    className={`${selectClass} disabled:border-line disabled:text-muted`}
+                  >
+                    <option value="">Tanpa assist</option>
+                    {options
+                      .filter((player) => String(player.id) !== row.scorerId)
+                      .map((player) => (
+                        <option key={player.id} value={player.id}>
+                          Assist: {playerLabel(player)}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </fieldset>
+  );
+}

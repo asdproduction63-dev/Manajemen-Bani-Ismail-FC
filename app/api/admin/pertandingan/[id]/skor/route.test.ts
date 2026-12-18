@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MATCHES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
 import {
   addMatch,
+  addPlayer,
   addSeason,
   addTeams,
   createTestDb,
@@ -81,4 +82,50 @@ it("menolak isian salah, laga batal, dan laga yang tidak ada", async () => {
   expect((await save(9999, valid)).status).toBe(404);
   expect((await save("abc", valid)).status).toBe(404);
   expect(revalidateTag).not.toHaveBeenCalled();
+});
+
+it("menyimpan pencetak gol bersama skor dan menolak pemain tim lain", async () => {
+  const andi = await addPlayer(db, t.Merah, "Andi");
+  const budi = await addPlayer(db, t.Merah, "Budi");
+  const caca = await addPlayer(db, t.Putih, "Caca");
+
+  const saved = await save(matchId, {
+    homeScore: 2,
+    awayScore: 0,
+    status: "finished",
+    goals: [
+      { teamId: t.Merah, scorerId: andi, assistId: budi },
+      { teamId: t.Merah, scorerId: andi, assistId: null },
+    ],
+  });
+  expect(saved.status).toBe(200);
+  const body = await saved.json();
+  expect(
+    body.goals.map((goal: { scorer: { name: string } }) => goal.scorer.name),
+  ).toEqual(["Andi", "Andi"]);
+
+  const tooMany = await save(matchId, {
+    homeScore: 0,
+    awayScore: 0,
+    status: "finished",
+    goals: [{ teamId: t.Merah, scorerId: andi, assistId: null }],
+  });
+  expect(tooMany.status).toBe(422);
+  expect(Object.keys((await tooMany.json()).errors)).toEqual(["goals"]);
+
+  const wrongTeam = await save(matchId, {
+    homeScore: 1,
+    awayScore: 0,
+    status: "finished",
+    goals: [{ teamId: t.Merah, scorerId: caca, assistId: null }],
+  });
+  expect(wrongTeam.status).toBe(422);
+
+  // Skor lama tetap, karena penyimpanan yang ditolak dibatalkan seluruhnya.
+  const after = await save(matchId, {
+    homeScore: 2,
+    awayScore: 0,
+    status: "finished",
+  });
+  expect((await after.json()).goals).toHaveLength(2);
 });

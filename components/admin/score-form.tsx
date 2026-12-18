@@ -3,15 +3,22 @@
 import { useState } from "react";
 
 import { Field } from "@/components/admin/field";
+import {
+  GoalPicker,
+  MAX_GOAL_ROWS,
+  toGoalRows,
+  type GoalRow,
+} from "@/components/admin/goal-picker";
 import { SaveActions } from "@/components/admin/save-actions";
 import { StandingsPreview } from "@/components/admin/standings-preview";
 import { useAdminForm } from "@/components/admin/use-admin-form";
 import type { SaveResult } from "@/lib/admin-api";
 import { formatLongDay, formatTime } from "@/lib/format";
+import type { GoalInput } from "@/lib/match-goals";
 import { MAX_SCORE, validateMatchResult } from "@/lib/match-result";
 import { matchOutcome, visibleScore } from "@/lib/match-status";
 import { previewStandings } from "@/lib/standings-preview";
-import type { Match, Team } from "@/lib/types";
+import type { Match, MatchGoal, SquadPlayer, Team } from "@/lib/types";
 
 export type ScoreFormValues = {
   homeScore: string;
@@ -24,6 +31,8 @@ export function ScoreForm({
   teams,
   matches,
   now,
+  players,
+  goals,
   onSave,
   onCancel,
 }: {
@@ -33,7 +42,11 @@ export function ScoreForm({
   matches: Match[];
   /** Waktu server saat halaman dibuka, ISO 8601. */
   now: string;
-  onSave: (values: ScoreFormValues) => Promise<SaveResult>;
+  /** Semua pemain; yang dipakai hanya pemain kedua tim. */
+  players: SquadPlayer[];
+  /** Gol yang sudah tercatat di laga ini. */
+  goals: MatchGoal[];
+  onSave: (values: ScoreFormValues, goals: GoalInput[]) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const saved = visibleScore(match);
@@ -43,6 +56,27 @@ export function ScoreForm({
     status: match.status === "live" ? "live" : "finished",
   };
   const [values, setValues] = useState(initial);
+  const [goalRows, setGoalRows] = useState({
+    home: toGoalRows(goals, match.homeTeam.id),
+    away: toGoalRows(goals, match.awayTeam.id),
+  });
+
+  /** Gol yang dikirim: sebanyak skor tim, hanya baris yang pencetaknya dipilih. */
+  function goalsFor(next: ScoreFormValues): GoalInput[] {
+    const side = (rows: GoalRow[], teamId: number, score: string) =>
+      rows
+        .slice(0, Math.min(Number.parseInt(score, 10) || 0, MAX_GOAL_ROWS))
+        .filter((row) => row.scorerId)
+        .map((row) => ({
+          teamId,
+          scorerId: Number(row.scorerId),
+          assistId: row.assistId ? Number(row.assistId) : null,
+        }));
+    return [
+      ...side(goalRows.home, match.homeTeam.id, next.homeScore),
+      ...side(goalRows.away, match.awayTeam.id, next.awayScore),
+    ];
+  }
 
   const result = validateMatchResult({ matchId: match.id, ...values });
   const outcome = result.ok
@@ -75,34 +109,73 @@ export function ScoreForm({
         return "Laga ini belum waktunya mulai. Tetap simpan skornya?";
       return null;
     },
-    onSave,
+    onSave: (next) => onSave(next, goalsFor(next)),
     onCancel,
   });
+  const goalError = (errors as Record<string, string | undefined>).goals;
+  const scoreOf = (text: string) => {
+    const value = Number.parseInt(text, 10);
+    return Number.isNaN(value) || value < 0 ? 0 : value;
+  };
 
-  const scoreInput = (name: "homeScore" | "awayScore", autoFocus: boolean) => (
-    <Field
-      name={name}
-      label={(name === "homeScore" ? match.homeTeam : match.awayTeam).name}
-      error={errors[name]}
-    >
-      {({ className, ...props }) => (
-        <input
-          {...props}
-          autoFocus={autoFocus}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={String(MAX_SCORE).length}
-          value={values[name]}
-          onChange={(event) =>
-            setValues({ ...values, [name]: event.target.value })
-          }
-          onFocus={(event) => event.target.select()}
-          className={`${className} text-center font-display text-4xl! font-bold tabular-nums`}
-        />
-      )}
-    </Field>
-  );
+  /** Tambah atau kurangi satu gol; isian kosong atau bukan angka dihitung 0. */
+  const step = (name: "homeScore" | "awayScore", delta: 1 | -1) => {
+    const current = Number.parseInt(values[name], 10);
+    const base = Number.isNaN(current) ? 0 : current;
+    const next = Math.min(MAX_SCORE, Math.max(0, base + delta));
+    setValues({ ...values, [name]: String(next) });
+  };
+
+  const scoreInput = (name: "homeScore" | "awayScore", autoFocus: boolean) => {
+    const teamName = (name === "homeScore" ? match.homeTeam : match.awayTeam)
+      .name;
+    const current = Number.parseInt(values[name], 10);
+    const stepClass =
+      "grid min-h-12 place-items-center rounded-[4px] border-2 border-navy font-display text-3xl leading-none font-bold text-navy hover:bg-tint active:bg-navy active:text-white disabled:border-line disabled:text-muted disabled:hover:bg-transparent";
+    return (
+      <Field name={name} label={teamName} error={errors[name]}>
+        {({ className, ...props }) => (
+          <>
+            <input
+              {...props}
+              autoFocus={autoFocus}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={String(MAX_SCORE).length}
+              value={values[name]}
+              onChange={(event) =>
+                setValues({ ...values, [name]: event.target.value })
+              }
+              onFocus={(event) => event.target.select()}
+              className={`${className} text-center font-display text-4xl! font-bold tabular-nums`}
+            />
+            {/* Tombol besar untuk jempol, dipakai saat mencatat gol di pinggir lapangan. */}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-label={`Kurangi satu gol ${teamName}`}
+                disabled={!(current > 0)}
+                onClick={() => step(name, -1)}
+                className={stepClass}
+              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Tambah satu gol ${teamName}`}
+                disabled={current >= MAX_SCORE}
+                onClick={() => step(name, 1)}
+                className={stepClass}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            </div>
+          </>
+        )}
+      </Field>
+    );
+  };
 
   return (
     <form
@@ -149,6 +222,35 @@ export function ScoreForm({
                 )}
               </Field>
             </div>
+          </div>
+          <div className="mt-8 space-y-6 border-t border-line pt-6">
+            <GoalPicker
+              team={match.homeTeam}
+              score={scoreOf(values.homeScore)}
+              players={players.filter(
+                ({ teamId }) => teamId === match.homeTeam.id,
+              )}
+              rows={goalRows.home}
+              onChange={(rows) => setGoalRows({ ...goalRows, home: rows })}
+            />
+            <GoalPicker
+              team={match.awayTeam}
+              score={scoreOf(values.awayScore)}
+              players={players.filter(
+                ({ teamId }) => teamId === match.awayTeam.id,
+              )}
+              rows={goalRows.away}
+              onChange={(rows) => setGoalRows({ ...goalRows, away: rows })}
+            />
+            <p className="text-sm text-muted">
+              Pencetak gol boleh dikosongkan. Statistik pemain di halaman
+              Klasemen hanya menghitung laga yang selesai.
+            </p>
+            {goalError ? (
+              <p role="alert" className="font-semibold text-navy">
+                Perlu diperbaiki: {goalError}
+              </p>
+            ) : null}
           </div>
           <p
             aria-live="polite"

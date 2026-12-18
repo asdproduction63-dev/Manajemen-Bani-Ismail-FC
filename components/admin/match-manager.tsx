@@ -13,7 +13,14 @@ import { sendAdmin, type SaveResult } from "@/lib/admin-api";
 import type { MatchFormValues } from "@/lib/match-form";
 import { groupByDay, groupForAdmin } from "@/lib/match-groups";
 import { matchOutcome } from "@/lib/match-status";
-import type { AdminMatch, Match, Team } from "@/lib/types";
+import type { GoalInput } from "@/lib/match-goals";
+import type {
+  AdminMatch,
+  Match,
+  MatchGoal,
+  SquadPlayer,
+  Team,
+} from "@/lib/types";
 
 const matchName = (match: { homeTeam: Team; awayTeam: Team }) =>
   `${match.homeTeam.name} lawan ${match.awayTeam.name}`;
@@ -29,11 +36,15 @@ type Editing = { form: "new" } | { form: "schedule" | "score"; id: number };
 export function MatchManager({
   initialMatches,
   teams,
+  players,
+  initialGoals,
   seasonName,
   now,
 }: {
   initialMatches: AdminMatch[];
   teams: Team[];
+  players: SquadPlayer[];
+  initialGoals: MatchGoal[];
   seasonName: string;
   /** Waktu server saat halaman dibuka, ISO 8601. */
   now: string;
@@ -43,6 +54,7 @@ export function MatchManager({
     setData: setMatches,
     refresh,
   } = useServerData(initialMatches);
+  const { data: goals, setData: setGoals } = useServerData(initialGoals);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [message, setMessage] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -105,13 +117,18 @@ export function MatchManager({
   async function saveScore(
     target: AdminMatch,
     values: ScoreFormValues,
+    matchGoals: GoalInput[],
   ): Promise<SaveResult> {
-    const result = await sendAdmin<{ match: Match }>(
+    const result = await sendAdmin<{ match: Match; goals: MatchGoal[] }>(
       "PUT",
       `pertandingan/${target.id}/skor`,
-      values,
+      { ...values, goals: matchGoals },
     );
     if (!result.ok) return result.failure;
+    setGoals((current) => [
+      ...current.filter(({ matchId }) => matchId !== target.id),
+      ...result.data.goals,
+    ]);
     const saved = { ...target, ...result.data.match };
     setMatches((current) =>
       current.map((match) => (match.id === saved.id ? saved : match)),
@@ -140,7 +157,11 @@ export function MatchManager({
           teams={teams}
           matches={matches}
           now={now}
-          onSave={(values) => saveScore(editedMatch, values)}
+          players={players}
+          goals={goals.filter(({ matchId }) => matchId === editedMatch.id)}
+          onSave={(values, matchGoals) =>
+            saveScore(editedMatch, values, matchGoals)
+          }
           onCancel={cancel}
         />
       ) : editing !== null ? (

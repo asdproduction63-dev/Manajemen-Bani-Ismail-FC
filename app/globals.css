@@ -73,7 +73,11 @@
 
 @layer base {
   html {
-    scroll-padding-top: 5rem;
+    /* Di layar lebar kepala situs menempel di atas (4rem). */
+    scroll-padding-top: 1rem;
+    @media (width >= 48rem) {
+      scroll-padding-top: 5rem;
+    }
   }
 
   body {

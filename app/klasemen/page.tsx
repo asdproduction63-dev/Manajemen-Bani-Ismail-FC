@@ -3,7 +3,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
 
+import { PlayerStats } from "@/components/player-stats";
 import { StandingsTable } from "@/components/standings-table";
+import { getPlayerStats } from "@/lib/data/players";
 import { getStandings } from "@/lib/data/standings";
 
 export const metadata: Metadata = { title: "Klasemen" };
@@ -58,6 +60,21 @@ async function StandingsContent() {
   );
 }
 
+async function PlayerStatsContent() {
+  await connection();
+  const stats = await getPlayerStats();
+  // Tanpa musim aktif, bagian klasemen di atas sudah menjelaskannya.
+  if (!stats) return null;
+  return (
+    <section aria-labelledby="judul-pemain" className="mt-14">
+      <h2 id="judul-pemain" className="mb-4 title-section">
+        Pemain
+      </h2>
+      <PlayerStats stats={stats} />
+    </section>
+  );
+}
+
 export default function StandingsPage() {
   return (
     <>
@@ -79,6 +96,21 @@ export default function StandingsPage() {
           }
         >
           <StandingsContent />
+        </Suspense>
+        <Suspense
+          fallback={
+            <div role="status" className="mt-14">
+              <p className="sr-only">Memuat statistik pemain</p>
+              <div aria-hidden="true" className="space-y-3">
+                <div className="h-9 w-40 bone" />
+                <div className="h-40 bone" />
+                <div className="h-13 bone" />
+                <div className="h-13 bone" />
+              </div>
+            </div>
+          }
+        >
+          <PlayerStatsContent />
         </Suspense>
       </div>
     </>

@@ -3,13 +3,14 @@ import { Suspense } from "react";
 
 import { TeamManager } from "@/components/admin/team-manager";
 import { requireAdminPage } from "@/lib/auth/admin-page";
-import { getTeams } from "@/lib/data/teams";
+import { getSquads, getTeams } from "@/lib/data/teams";
 
 export const metadata: Metadata = { title: "Kelola tim" };
 
 async function TeamsContent() {
   await requireAdminPage();
-  return <TeamManager initialTeams={await getTeams()} />;
+  const [teams, players] = await Promise.all([getTeams(), getSquads()]);
+  return <TeamManager initialTeams={teams} initialPlayers={players} />;
 }
 
 export default function TeamsAdminPage() {

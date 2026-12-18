@@ -3,20 +3,30 @@
 import { useRef, useState } from "react";
 
 import { ManagerHeader } from "@/components/admin/manager-header";
+import { PlayerManager } from "@/components/admin/player-manager";
 import { secondaryButton } from "@/components/admin/styles";
 import { TeamForm } from "@/components/admin/team-form";
 import { useServerData } from "@/components/admin/use-save";
 import { TeamLabel } from "@/components/team-label";
 import { sendAdmin, type SaveResult } from "@/lib/admin-api";
 import type { TeamFormValues } from "@/lib/team-form";
-import type { Team } from "@/lib/types";
+import type { SquadPlayer, Team } from "@/lib/types";
 
-export function TeamManager({ initialTeams }: { initialTeams: Team[] }) {
+export function TeamManager({
+  initialTeams,
+  initialPlayers,
+}: {
+  initialTeams: Team[];
+  initialPlayers: SquadPlayer[];
+}) {
   const {
     data: teams,
     setData: setTeams,
     refresh,
   } = useServerData(initialTeams);
+  const { data: players, setData: setPlayers } = useServerData(initialPlayers);
+  /** Tim yang daftar pemainnya sedang dibuka. */
+  const [squadOf, setSquadOf] = useState<number | null>(null);
   /** "new" untuk form kosong, angka untuk id yang sedang diubah. */
   const [editing, setEditing] = useState<"new" | number | null>(null);
   const [message, setMessage] = useState("");
@@ -53,6 +63,27 @@ export function TeamManager({ initialTeams }: { initialTeams: Team[] }) {
     return null;
   }
 
+  const squadTeam = teams.find(({ id }) => id === squadOf);
+  if (squadTeam) {
+    return (
+      <PlayerManager
+        team={squadTeam}
+        players={players.filter(({ teamId }) => teamId === squadTeam.id)}
+        onSaved={(player) => {
+          setPlayers((current) => [
+            ...current.filter(({ id }) => id !== player.id),
+            player,
+          ]);
+          refresh();
+        }}
+        onBack={() => {
+          setSquadOf(null);
+          setMessage("");
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <ManagerHeader
@@ -86,14 +117,30 @@ export function TeamManager({ initialTeams }: { initialTeams: Team[] }) {
                   Nama singkat: {team.shortName}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => open(team.id)}
-                aria-label={`Ubah ${team.name}`}
-                className={`${secondaryButton} shrink-0`}
-              >
-                Ubah
-              </button>
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSquadOf(team.id)}
+                  aria-label={`Pemain ${team.name}`}
+                  className={secondaryButton}
+                >
+                  Pemain (
+                  {
+                    players.filter(
+                      ({ teamId, isActive }) => teamId === team.id && isActive,
+                    ).length
+                  }
+                  )
+                </button>
+                <button
+                  type="button"
+                  onClick={() => open(team.id)}
+                  aria-label={`Ubah ${team.name}`}
+                  className={secondaryButton}
+                >
+                  Ubah
+                </button>
+              </div>
             </li>
           ))}
         </ul>

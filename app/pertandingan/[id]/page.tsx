@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { MatchCard } from "@/components/match-card";
 import { MatchFaceOff } from "@/components/match-face-off";
+import { MatchScorers } from "@/components/match-scorers";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StatusBadge } from "@/components/status-badge";
 import { getMatch, getMatchDetail } from "@/lib/data/league";
@@ -77,6 +78,7 @@ async function MatchDetail({ id }: { id: string }) {
               {outcome}
             </p>
           ) : null}
+          <MatchScorers match={match} goals={detail.goals} />
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">

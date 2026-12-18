@@ -30,6 +30,8 @@ export type MatchDetail = {
   notes: string | null;
   /** Pertemuan lain kedua tim di musim yang sama, urut tanggal. */
   meetings: Match[];
+  /** Pencetak gol laga ini, urut dicatat. */
+  goals: MatchGoal[];
 };
 
 export type StandingRow = {
@@ -106,4 +108,31 @@ export type AgendaItem = {
   startAt: string;
   endAt: string | null;
   location: string | null;
+};
+
+/** Pemain dalam daftar tim, termasuk yang sudah tidak aktif. */
+export type SquadPlayer = {
+  id: number;
+  teamId: number;
+  name: string;
+  jerseyNumber: number | null;
+  isActive: boolean;
+};
+
+/** Satu gol dalam laga. */
+export type MatchGoal = {
+  matchId: number;
+  teamId: number;
+  scorer: { id: number; name: string };
+  assist: { id: number; name: string } | null;
+};
+
+/** Gol dan assist seorang pemain di laga yang selesai musim ini. */
+export type PlayerStat = {
+  id: number;
+  name: string;
+  jerseyNumber: number | null;
+  team: Team;
+  goals: number;
+  assists: number;
 };

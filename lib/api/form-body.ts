@@ -35,7 +35,8 @@ export async function readJsonObject(
 /**
  * Membaca badan JSON dengan isian yang sama seperti form admin, lalu
  * memeriksanya dengan `parse` milik form itu. Nilai yang bukan teks dianggap
- * kosong, kecuali angka pada isian di `numeric`.
+ * kosong, kecuali angka pada isian di `numeric`. `body` berisi badan aslinya,
+ * untuk isian yang bukan teks seperti daftar.
  */
 export async function readFormBody<K extends string, D>(
   request: Request,
@@ -53,7 +54,9 @@ export async function readFormBody<K extends string, D>(
       | { ok: false; errors: object }
       | Promise<{ ok: true; data: D } | { ok: false; errors: object }>;
   },
-): Promise<{ data: D } | { response: Response }> {
+): Promise<
+  { data: D; body: Record<string, unknown> } | { response: Response }
+> {
   const body = await readJsonObject(request);
   if ("response" in body) return body;
   const source = body.data;
@@ -69,6 +72,6 @@ export async function readFormBody<K extends string, D>(
 
   const result = await parse(values);
   return result.ok
-    ? { data: result.data }
+    ? { data: result.data, body: source }
     : { response: unprocessable(result.errors) };
 }

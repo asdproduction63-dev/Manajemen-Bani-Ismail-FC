@@ -3,7 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
-import { matches, seasons, teams, users } from "@/lib/db/schema";
+import { matches, players, seasons, teams, users } from "@/lib/db/schema";
 import type { MatchStatus } from "@/lib/types";
 
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>;
@@ -67,5 +67,19 @@ export async function addMatch(
       awayScore: score?.[1] ?? null,
     })
     .returning({ id: matches.id });
+  return row.id;
+}
+
+/** Mengembalikan id pemain baru. */
+export async function addPlayer(
+  db: TestDb,
+  teamId: number,
+  name: string,
+  patch: Partial<typeof players.$inferInsert> = {},
+) {
+  const [row] = await db
+    .insert(players)
+    .values({ teamId, name, ...patch })
+    .returning({ id: players.id });
   return row.id;
 }

@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db/queries/executor";
-import { players, teams } from "@/lib/db/schema";
-import type { Player } from "@/lib/types";
+import { matches, matchGoals, players, teams } from "@/lib/db/schema";
+import type { MatchGoal, Player, PlayerStat, SquadPlayer } from "@/lib/types";
 
 type PlayerRow = {
   id: number;
@@ -32,5 +32,130 @@ export async function queryActivePlayers(db: Executor): Promise<Player[]> {
       shortName: row.team_short_name,
       color: row.team_color,
     },
+  }));
+}
+
+type SquadRow = {
+  id: number;
+  team_id: number;
+  name: string;
+  jersey_number: number | null;
+  is_active: boolean;
+};
+
+export const squadColumns = sql`${players.id} as id, ${players.teamId} as team_id,
+  ${players.name} as name, ${players.jerseyNumber} as jersey_number,
+  ${players.isActive} as is_active`;
+
+export const toSquadPlayer = (row: SquadRow): SquadPlayer => ({
+  id: Number(row.id),
+  teamId: Number(row.team_id),
+  name: row.name,
+  jerseyNumber: row.jersey_number == null ? null : Number(row.jersey_number),
+  isActive: Boolean(row.is_active),
+});
+
+/** Semua pemain semua tim, aktif lebih dulu, lalu nomor punggung dan nama. */
+export async function querySquads(db: Executor): Promise<SquadPlayer[]> {
+  const { rows } = await db.execute(sql`
+    select ${squadColumns} from ${players}
+    order by ${players.isActive} desc, ${players.jerseyNumber} asc nulls last,
+      ${players.name} asc, ${players.id} asc
+  `);
+  return (rows as SquadRow[]).map(toSquadPlayer);
+}
+
+type StatRow = {
+  id: number;
+  name: string;
+  jersey_number: number | null;
+  team_id: number;
+  team_name: string;
+  team_short_name: string;
+  team_color: string | null;
+  goals: number | string;
+  assists: number | string;
+};
+
+/**
+ * Gol dan assist per pemain dari laga yang selesai di musim ini, seperti
+ * klasemen yang juga hanya menghitung laga selesai. Urut gol, lalu assist,
+ * lalu nama. Pemain tanpa gol maupun assist tidak ikut.
+ */
+export async function queryPlayerStats(
+  db: Executor,
+  seasonId: number,
+): Promise<PlayerStat[]> {
+  const { rows } = await db.execute(sql`
+    with counted as (
+      select g.scorer_id as player_id, 1 as goals, 0 as assists
+      from ${matchGoals} g join ${matches} m on m.id = g.match_id
+      where m.season_id = ${seasonId} and m.status = 'finished'
+      union all
+      select g.assist_id, 0, 1
+      from ${matchGoals} g join ${matches} m on m.id = g.match_id
+      where m.season_id = ${seasonId} and m.status = 'finished'
+        and g.assist_id is not null
+    )
+    select p.id, p.name, p.jersey_number, t.id as team_id, t.name as team_name,
+      t.short_name as team_short_name, t.color as team_color,
+      sum(c.goals)::int as goals, sum(c.assists)::int as assists
+    from counted c
+    join ${players} p on p.id = c.player_id
+    join ${teams} t on t.id = p.team_id
+    group by p.id, t.id
+    order by goals desc, assists desc, p.name asc, p.id asc
+  `);
+  return (rows as StatRow[]).map((row) => ({
+    id: Number(row.id),
+    name: row.name,
+    jerseyNumber: row.jersey_number == null ? null : Number(row.jersey_number),
+    team: {
+      id: Number(row.team_id),
+      name: row.team_name,
+      shortName: row.team_short_name,
+      color: row.team_color,
+    },
+    goals: Number(row.goals),
+    assists: Number(row.assists),
+  }));
+}
+
+type GoalRow = {
+  match_id: number;
+  team_id: number;
+  scorer_id: number;
+  scorer_name: string;
+  assist_id: number | null;
+  assist_name: string | null;
+};
+
+/** Gol laga-laga musim ini (atau satu laga bila `matchId` diisi), urut dicatat. */
+export async function queryMatchGoals(
+  db: Executor,
+  filter: { seasonId: number } | { matchId: number },
+): Promise<MatchGoal[]> {
+  const where =
+    "matchId" in filter
+      ? sql`g.match_id = ${filter.matchId}`
+      : sql`m.season_id = ${filter.seasonId}`;
+  const { rows } = await db.execute(sql`
+    select g.match_id, g.team_id, s.id as scorer_id, s.name as scorer_name,
+      a.id as assist_id, a.name as assist_name
+    from ${matchGoals} g
+    join ${matches} m on m.id = g.match_id
+    join ${players} s on s.id = g.scorer_id
+    left join ${players} a on a.id = g.assist_id
+    where ${where}
+    order by g.match_id asc, g.id asc
+  `);
+  return (rows as GoalRow[]).map((row) => ({
+    matchId: Number(row.match_id),
+    teamId: Number(row.team_id),
+    scorer: { id: Number(row.scorer_id), name: row.scorer_name },
+    assist:
+      row.assist_id == null
+        ? null
+        : { id: Number(row.assist_id), name: row.assist_name ?? "" },
   }));
 }
