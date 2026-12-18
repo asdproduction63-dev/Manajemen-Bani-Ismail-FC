@@ -110,10 +110,7 @@ export function ScoreForm({
       aria-labelledby="judul-form"
       className="border-y-2 border-navy py-6"
     >
-      <h2
-        id="judul-form"
-        className="font-display text-3xl leading-none font-bold text-navy"
-      >
+      <h2 id="judul-form" className="title-section">
         {match.status === "finished" ? "Koreksi skor" : "Isi skor"}
       </h2>
       <p className="mt-2 text-muted">

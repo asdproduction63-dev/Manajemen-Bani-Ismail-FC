@@ -42,11 +42,15 @@ async function FixturesContent({
     filter.teamId !== DEFAULT_FIXTURE_FILTER.teamId ||
     filter.status !== DEFAULT_FIXTURE_FILTER.status;
   const team = teams.find((item) => item.id === filter.teamId);
-  const status = FIXTURE_STATUS_OPTIONS.find((item) => item.value === filter.status)!;
+  const status = FIXTURE_STATUS_OPTIONS.find(
+    (item) => item.value === filter.status,
+  )!;
   const summary = [
     `${matches.length} laga`,
     team ? team.name : null,
-    filter.status !== DEFAULT_FIXTURE_FILTER.status ? status.label.toLowerCase() : null,
+    filter.status !== DEFAULT_FIXTURE_FILTER.status
+      ? status.label.toLowerCase()
+      : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -103,9 +107,7 @@ async function FixturesContent({
 export default function FixturesPage({ searchParams }: PageProps<"/jadwal">) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-        Jadwal
-      </h1>
+      <h1 className="title-page">Jadwal</h1>
       <Suspense
         fallback={
           <div role="status" className="mt-9">

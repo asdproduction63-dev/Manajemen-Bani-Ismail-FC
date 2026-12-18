@@ -37,10 +37,7 @@ export function TeamForm({
       aria-labelledby="judul-form"
       className="border-y-2 border-navy py-6"
     >
-      <h2
-        id="judul-form"
-        className="mb-5 font-display text-3xl leading-none font-bold text-navy"
-      >
+      <h2 id="judul-form" className="mb-5 title-section">
         {team ? `Ubah ${team.name}` : "Tim baru"}
       </h2>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_8rem]">

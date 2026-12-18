@@ -80,9 +80,7 @@ async function MatchDetail({ id }: { id: string }) {
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <h2 className="mb-4 font-display text-3xl leading-none font-bold text-navy sm:text-4xl">
-          Info pertandingan
-        </h2>
+        <h2 className="mb-4 title-section">Info pertandingan</h2>
         <dl className="max-w-xl border-t-2 border-navy">
           {details.map(({ label, value }) => (
             <div
@@ -95,9 +93,7 @@ async function MatchDetail({ id }: { id: string }) {
           ))}
         </dl>
 
-        <h2 className="mt-12 mb-4 font-display text-3xl leading-none font-bold text-navy sm:text-4xl">
-          Pertemuan musim ini
-        </h2>
+        <h2 className="mt-12 mb-4 title-section">Pertemuan musim ini</h2>
         {meetings.length > 0 ? (
           <ul className="max-w-3xl border-t-2 border-navy">
             {meetings.map((meeting) => (
@@ -108,8 +104,8 @@ async function MatchDetail({ id }: { id: string }) {
           </ul>
         ) : (
           <p className="max-w-xl border-y border-line py-4 text-muted">
-            Ini satu-satunya laga {match.homeTeam.name} lawan {match.awayTeam.name} di
-            musim ini.
+            Ini satu-satunya laga {match.homeTeam.name} lawan{" "}
+            {match.awayTeam.name} di musim ini.
           </p>
         )}
       </div>

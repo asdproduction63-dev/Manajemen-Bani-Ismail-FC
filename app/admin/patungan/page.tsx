@@ -18,9 +18,7 @@ async function BillsContent() {
   if (!data) {
     return (
       <>
-        <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-          Kelola patungan
-        </h1>
+        <h1 className="title-page">Kelola patungan</h1>
         <div className="mt-8 border-y border-line py-6">
           <p className="font-semibold">Belum ada musim aktif.</p>
           <p className="mt-1 text-muted">

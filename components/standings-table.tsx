@@ -4,17 +4,25 @@ import { formatSigned } from "@/lib/format";
 import type { StandingRow } from "@/lib/types";
 
 // `width` berlaku di HP: kolom gol lebih lebar supaya angka tiga digit tetap muat.
+// Di bawah 360px kolom GM dan GK disembunyikan; selisih gol tetap tampil.
 const COLUMNS = [
   { key: "played", short: "M", label: "Main", width: "w-[6.6%]" },
   { key: "won", short: "Mn", label: "Menang", width: "w-[6.6%]" },
   { key: "drawn", short: "S", label: "Seri", width: "w-[6.6%]" },
   { key: "lost", short: "K", label: "Kalah", width: "w-[6.6%]" },
-  { key: "goalsFor", short: "GM", label: "Gol memasukkan", width: "w-[8.6%]" },
+  {
+    key: "goalsFor",
+    short: "GM",
+    label: "Gol memasukkan",
+    width: "w-[8.6%]",
+    hide: "max-[360px]:hidden",
+  },
   {
     key: "goalsAgainst",
     short: "GK",
     label: "Gol kemasukan",
     width: "w-[8.6%]",
+    hide: "max-[360px]:hidden",
   },
   {
     key: "goalDifference",
@@ -23,6 +31,10 @@ const COLUMNS = [
     width: "w-[10.4%]",
   },
 ] as const;
+
+/** Kelas sembunyi di layar sangat sempit; kosong untuk kolom yang selalu tampil. */
+const hideOn = (column: (typeof COLUMNS)[number]) =>
+  "hide" in column ? column.hide : "";
 
 const COMPACT_KEYS: readonly string[] = ["played", "goalDifference"];
 
@@ -61,7 +73,11 @@ export function StandingsTable({
           {columns.map((column) => (
             <col
               key={column.key}
-              className={compact ? "w-[14%]" : `${column.width} sm:w-[7.5%]`}
+              className={
+                compact
+                  ? "w-[14%]"
+                  : `${column.width} sm:w-[7.5%] ${hideOn(column)}`
+              }
             />
           ))}
           <col className={compact ? "w-[16%]" : "w-[10.5%] sm:w-[10%]"} />
@@ -76,7 +92,11 @@ export function StandingsTable({
               Tim
             </th>
             {columns.map((column) => (
-              <th key={column.key} scope="col" className="py-2 font-medium">
+              <th
+                key={column.key}
+                scope="col"
+                className={`py-2 font-medium ${hideOn(column)}`}
+              >
                 <abbr
                   title={column.label}
                   aria-label={column.label}
@@ -109,15 +129,15 @@ export function StandingsTable({
                   >
                     <TeamColor color={row.team.color} />
                     {compact ? (
-                      <span className="min-w-0 break-words">
+                      <span className="min-w-0 wrap-anywhere">
                         {row.team.name}
                       </span>
                     ) : (
                       <>
-                        <span className="min-w-0 break-words sm:hidden">
+                        <span className="min-w-0 wrap-anywhere sm:hidden">
                           {row.team.shortName}
                         </span>
-                        <span className="hidden min-w-0 break-words sm:inline">
+                        <span className="hidden min-w-0 wrap-anywhere sm:inline">
                           {row.team.name}
                         </span>
                       </>
@@ -127,7 +147,7 @@ export function StandingsTable({
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className={`py-3 text-center ${compact ? "" : "text-base sm:text-xl"}`}
+                    className={`py-3 text-center ${compact ? "" : `text-base sm:text-xl ${hideOn(column)}`}`}
                   >
                     {column.key === "goalDifference"
                       ? formatSigned(row.goalDifference)

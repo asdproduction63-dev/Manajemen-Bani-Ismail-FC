@@ -98,11 +98,7 @@ export function SharePicker({
       aria-labelledby="judul-form"
       className="border-y-2 border-navy py-6"
     >
-      <h2
-        id="judul-form"
-        tabIndex={-1}
-        className="font-display text-3xl leading-none font-bold break-words text-navy"
-      >
+      <h2 id="judul-form" tabIndex={-1} className="title-section break-words">
         Peserta {bill.title}
       </h2>
       <p className="mt-2 text-muted">

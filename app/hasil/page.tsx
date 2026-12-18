@@ -12,7 +12,8 @@ async function ResultsContent() {
   // Data dibaca saat permintaan masuk, bukan saat build.
   await connection();
   const data = await getResults();
-  const finished = data?.matches.filter((m) => m.status === "finished").length ?? 0;
+  const finished =
+    data?.matches.filter((m) => m.status === "finished").length ?? 0;
   const cancelled = (data?.matches.length ?? 0) - finished;
 
   return (
@@ -24,18 +25,24 @@ async function ResultsContent() {
         {data && data.matches.length > 0 ? (
           <>
             <p role="status" className="mb-4 text-sm text-muted">
-              {[`${finished} laga selesai`, cancelled ? `${cancelled} dibatalkan` : null]
+              {[
+                `${finished} laga selesai`,
+                cancelled ? `${cancelled} dibatalkan` : null,
+              ]
                 .filter(Boolean)
                 .join(", ")}
             </p>
             <MatchDays matches={data.matches} />
             <p className="mt-4 text-sm text-muted">
-              Tim kandang di kiri. Laga yang dibatalkan tidak dihitung di klasemen.
+              Tim kandang di kiri. Laga yang dibatalkan tidak dihitung di
+              klasemen.
             </p>
           </>
         ) : (
           <div className="border-y border-line py-6">
-            <p className="font-semibold">Belum ada pertandingan yang selesai.</p>
+            <p className="font-semibold">
+              Belum ada pertandingan yang selesai.
+            </p>
             <p className="mt-1 text-muted">
               Skor akhir muncul di sini setelah admin memasukkan hasil laga.
             </p>
@@ -57,9 +64,7 @@ async function ResultsContent() {
 export default function ResultsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-        Hasil
-      </h1>
+      <h1 className="title-page">Hasil</h1>
       <Suspense
         fallback={
           <div role="status" className="mt-9">

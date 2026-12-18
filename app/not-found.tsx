@@ -6,9 +6,7 @@ export const metadata: Metadata = { title: "Halaman tidak ditemukan" };
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <h1 className="font-display text-4xl font-bold text-navy">
-        Halaman tidak ditemukan
-      </h1>
+      <h1 className="title-page">Halaman tidak ditemukan</h1>
       <p className="mt-2 max-w-prose text-muted">
         Tim, pertandingan, atau tagihan ini tidak ada, atau sudah dihapus admin.
       </p>

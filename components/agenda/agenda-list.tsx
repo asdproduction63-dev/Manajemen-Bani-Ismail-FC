@@ -7,9 +7,7 @@ export function AgendaList({ groups }: { groups: AgendaGroup[] }) {
     <div className="space-y-12">
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h2 className="font-display text-3xl leading-none font-bold text-navy sm:text-4xl">
-            {group.label}
-          </h2>
+          <h2 className="title-section">{group.label}</h2>
           <div className="mt-4 space-y-6">
             {group.days.map((day) => (
               <div key={day.date}>

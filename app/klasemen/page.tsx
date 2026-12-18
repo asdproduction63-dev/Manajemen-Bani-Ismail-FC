@@ -60,9 +60,7 @@ async function StandingsContent() {
 export default function StandingsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-        Klasemen
-      </h1>
+      <h1 className="title-page">Klasemen</h1>
       <Suspense
         fallback={
           <div role="status" className="mt-9">

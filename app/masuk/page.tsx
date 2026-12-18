@@ -19,9 +19,7 @@ async function SkipIfSignedIn() {
 export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-        Masuk admin
-      </h1>
+      <h1 className="title-page">Masuk admin</h1>
       <p className="mt-3 text-muted">
         Untuk pengelola liga yang mengatur tim, jadwal, skor, dan patungan.
       </p>

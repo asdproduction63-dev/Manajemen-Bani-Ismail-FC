@@ -55,10 +55,7 @@ export function MatchForm({
       aria-labelledby="judul-form"
       className="border-y-2 border-navy py-6"
     >
-      <h2
-        id="judul-form"
-        className="mb-5 font-display text-3xl leading-none font-bold text-navy"
-      >
+      <h2 id="judul-form" className="mb-5 title-section">
         {match ? "Ubah jadwal" : "Pertandingan baru"}
       </h2>
       <div className="grid gap-5 sm:grid-cols-2">

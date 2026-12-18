@@ -23,11 +23,7 @@ export function ManagerHeader({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1
-          ref={ref}
-          tabIndex={-1}
-          className="font-display text-5xl leading-none font-bold text-navy outline-none sm:text-6xl"
-        >
+        <h1 ref={ref} tabIndex={-1} className="title-page outline-none">
           {title}
         </h1>
         {onAdd ? (

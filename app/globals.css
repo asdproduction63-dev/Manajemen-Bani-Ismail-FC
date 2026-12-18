@@ -7,8 +7,21 @@
   --color-line: #c9d3e6;
   --color-tint: #edf2fa;
   --color-ondark: #c9d6f2;
+  /* Satu aksen, sekeluarga dengan biru tua: hanya untuk menu aktif dan laga
+     yang sedang berjalan. Putih di atasnya 5,7:1. */
+  --color-accent: #1d5fd6;
   --font-sans: var(--font-barlow);
   --font-display: var(--font-barlow-condensed);
+}
+
+/* Judul memakai huruf condensed tebal ala papan skor; dua ukuran saja supaya
+   setiap halaman terasa satu keluarga. */
+@utility title-page {
+  @apply font-display text-5xl leading-none font-bold text-navy sm:text-6xl;
+}
+
+@utility title-section {
+  @apply font-display text-3xl leading-none font-bold text-navy sm:text-4xl;
 }
 
 @layer base {

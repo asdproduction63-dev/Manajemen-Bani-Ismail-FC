@@ -14,10 +14,12 @@ function TeamSide({
   team,
   align,
   muted,
+  shortName,
 }: {
   team: Team;
   align: "left" | "right";
   muted: boolean;
+  shortName: boolean;
 }) {
   return (
     <span
@@ -25,8 +27,14 @@ function TeamSide({
     >
       <TeamColor color={team.color} />
       <span className="min-w-0 break-words">
-        <span className="sm:hidden">{team.shortName}</span>
-        <span className="hidden sm:inline">{team.name}</span>
+        {shortName ? (
+          team.shortName
+        ) : (
+          <>
+            <span className="sm:hidden">{team.shortName}</span>
+            <span className="hidden sm:inline">{team.name}</span>
+          </>
+        )}
       </span>
     </span>
   );
@@ -50,7 +58,7 @@ function Center({ match }: { match: Match }) {
   switch (match.status) {
     case "live":
       return (
-        <span className={`${box} bg-navy text-white`}>
+        <span className={`${box} bg-accent text-white`}>
           <Score match={match} />
           <span className={small}>Live</span>
         </span>
@@ -94,12 +102,15 @@ export function MatchCard({
   match,
   showDate = true,
   showVenue = true,
+  shortNames = false,
 }: {
   match: Match;
   /** Matikan bila kartu berada di bawah judul tanggal. */
   showDate?: boolean;
   /** Matikan bila lokasi sudah ditulis di judul kelompok. */
   showVenue?: boolean;
+  /** Pakai nama singkat di semua lebar, untuk kolom sempit seperti beranda. */
+  shortNames?: boolean;
 }) {
   const meta = [
     showDate ? formatShortDay(match.matchDate) : null,
@@ -118,10 +129,20 @@ export function MatchCard({
       className="block py-3 hover:bg-tint active:bg-line"
     >
       <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 font-display text-xl font-semibold leading-tight sm:gap-6">
-        <TeamSide team={match.homeTeam} align="right" muted={homeMuted} />
+        <TeamSide
+          team={match.homeTeam}
+          align="right"
+          muted={homeMuted}
+          shortName={shortNames}
+        />
         <Center match={match} />
         <span className="sr-only">melawan</span>
-        <TeamSide team={match.awayTeam} align="left" muted={awayMuted} />
+        <TeamSide
+          team={match.awayTeam}
+          align="left"
+          muted={awayMuted}
+          shortName={shortNames}
+        />
       </span>
       {meta.length > 0 ? (
         <span className="mt-1 block text-center text-sm text-muted">

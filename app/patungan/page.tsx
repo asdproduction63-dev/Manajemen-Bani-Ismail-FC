@@ -102,9 +102,7 @@ export default function BillsPage() {
     <>
       <RefreshOnReturn />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-          Uang patungan
-        </h1>
+        <h1 className="title-page">Uang patungan</h1>
         <p className="mt-2 max-w-prose text-lg text-muted">
           Siapa yang sudah bayar dan berapa yang masih kurang. Bayar lewat
           transfer ke pengelola, lalu admin menandainya lunas.

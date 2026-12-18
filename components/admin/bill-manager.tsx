@@ -217,7 +217,7 @@ export function BillManager({
             <section key={group.key} aria-labelledby={`grup-${group.key}`}>
               <h2
                 id={`grup-${group.key}`}
-                className="border-b-2 border-navy pb-2 font-display text-3xl leading-none font-bold text-navy sm:text-4xl"
+                className="border-b-2 border-navy pb-2 title-section"
               >
                 {group.label}{" "}
                 <span className="text-xl font-semibold text-muted">

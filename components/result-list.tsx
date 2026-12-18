@@ -1,60 +1,8 @@
 import Link from "next/link";
 import { MatchFaceOff } from "@/components/match-face-off";
-import { TeamLabel } from "@/components/team-label";
-import { formatDay, formatShortDay } from "@/lib/format";
-import type { Match, Team } from "@/lib/types";
-
-function ScoreLine({
-  team,
-  score,
-  isWinner,
-}: {
-  team: Team;
-  score: number;
-  isWinner: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-center justify-between gap-3 ${isWinner ? "font-bold text-navy" : "font-medium text-muted"}`}
-    >
-      <TeamLabel team={team} />
-      <span className="text-2xl tabular-nums">{score}</span>
-    </div>
-  );
-}
-
-function ResultRow({ match }: { match: Match }) {
-  const home = match.homeScore ?? 0;
-  const away = match.awayScore ?? 0;
-
-  return (
-    <li className="border-t border-line">
-      <Link
-        href={`/pertandingan/${match.id}`}
-        className="block py-4 underline-offset-4 hover:underline active:opacity-70"
-      >
-        <span className="text-sm text-muted">
-          <time dateTime={match.matchDate}>
-            {formatShortDay(match.matchDate)}
-          </time>
-          {match.venue ? `, ${match.venue}` : ""}
-        </span>
-        <div className="mt-1 font-display text-xl leading-tight">
-          <ScoreLine
-            team={match.homeTeam}
-            score={home}
-            isWinner={home > away}
-          />
-          <ScoreLine
-            team={match.awayTeam}
-            score={away}
-            isWinner={away > home}
-          />
-        </div>
-      </Link>
-    </li>
-  );
-}
+import { MatchCard } from "@/components/match-card";
+import { formatDay } from "@/lib/format";
+import type { Match } from "@/lib/types";
 
 /** `highlightLatest` menampilkan hasil pertama sebagai sorotan besar. */
 export function ResultList({
@@ -89,7 +37,9 @@ export function ResultList({
       )}
       <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {rest.map((match) => (
-          <ResultRow key={match.id} match={match} />
+          <li key={match.id} className="border-b border-line">
+            <MatchCard match={match} shortNames />
+          </li>
         ))}
       </ul>
     </>

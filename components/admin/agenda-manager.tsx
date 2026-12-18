@@ -208,7 +208,7 @@ export function AgendaManager({
         <div className="space-y-10">
           {groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
-              <h2 className="border-b-2 border-navy pb-2 font-display text-3xl leading-none font-bold text-navy">
+              <h2 className="border-b-2 border-navy pb-2 title-section">
                 {group.label}
               </h2>
               <ul>

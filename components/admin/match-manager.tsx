@@ -172,10 +172,7 @@ export function MatchManager({
           ) : null}
           {groups.map((group) => (
             <section key={group.key} aria-labelledby={`grup-${group.key}`}>
-              <h2
-                id={`grup-${group.key}`}
-                className="font-display text-3xl leading-none font-bold text-navy sm:text-4xl"
-              >
+              <h2 id={`grup-${group.key}`} className="title-section">
                 {group.label}{" "}
                 <span className="text-xl font-semibold text-muted">
                   {group.matches.length} laga

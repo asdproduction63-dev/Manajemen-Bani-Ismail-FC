@@ -3,7 +3,7 @@ import type { MatchStatus } from "@/lib/types";
 
 const STYLE: Record<MatchStatus, string> = {
   scheduled: "border-2 border-navy text-navy",
-  live: "border-2 border-navy bg-navy text-white",
+  live: "border-2 border-accent bg-accent text-white",
   finished: "border-2 border-tint bg-tint text-navy",
   cancelled: "border-2 border-line text-muted",
 };

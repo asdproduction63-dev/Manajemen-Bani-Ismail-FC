@@ -48,10 +48,7 @@ export function BillDetail({
       >
         Kembali ke daftar
       </button>
-      <h2
-        id="judul-detail"
-        className="mt-5 font-display text-3xl leading-none font-bold break-words text-navy sm:text-4xl"
-      >
+      <h2 id="judul-detail" className="mt-5 title-section break-words">
         {bill.title}
       </h2>
       {bill.description ? (

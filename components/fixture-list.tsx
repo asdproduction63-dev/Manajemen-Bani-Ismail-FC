@@ -1,16 +1,6 @@
-import Link from "next/link";
-import { TeamLabel } from "@/components/team-label";
-import { formatDay, formatTime } from "@/lib/format";
+import { MatchCard } from "@/components/match-card";
+import { groupByDay } from "@/lib/match-groups";
 import type { Match } from "@/lib/types";
-
-function groupByDay(matches: Match[]) {
-  const days = new Map<string, Match[]>();
-  for (const match of matches) {
-    const day = formatDay(match.matchDate);
-    days.set(day, [...(days.get(day) ?? []), match]);
-  }
-  return [...days];
-}
 
 const DEFAULT_EMPTY =
   "Belum ada jadwal baru. Pertandingan muncul di sini setelah admin menambahkannya.";
@@ -28,41 +18,28 @@ export function FixtureList({
 
   return (
     <div className="grid gap-6 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-1">
-      {groupByDay(matches).map(([day, dayMatches]) => (
-        <div key={day}>
-          <h3 className="border-b-2 border-navy pb-2 font-semibold">{day}</h3>
+      {groupByDay(matches).map((day) => (
+        <div key={day.label}>
+          <h3 className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-navy pb-2">
+            <span className="font-semibold">{day.label}</span>
+            {day.venue ? (
+              <span className="text-sm text-muted">{day.venue}</span>
+            ) : null}
+          </h3>
           <ul>
-            {dayMatches.map((match) => (
+            {day.matches.map((match) => (
               <li key={match.id} className="border-b border-line">
-                <Link
-                  href={`/pertandingan/${match.id}`}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 underline-offset-4 hover:bg-tint hover:underline active:bg-line"
-                >
-                  <div className="space-y-1 font-display text-xl font-semibold leading-tight">
-                    <TeamLabel team={match.homeTeam} />
-                    <span className="sr-only">melawan</span>
-                    <TeamLabel team={match.awayTeam} />
-                  </div>
-                  <p className="text-right">
-                    <time
-                      dateTime={match.matchDate}
-                      className="block font-display text-2xl font-bold leading-tight tabular-nums text-navy"
-                    >
-                      {formatTime(match.matchDate)}
-                    </time>
-                    <span className="text-sm text-muted">
-                      {match.venue ?? "Lokasi belum ada"}
-                    </span>
-                  </p>
-                </Link>
+                <MatchCard
+                  match={match}
+                  showDate={false}
+                  showVenue={!day.venue}
+                  shortNames
+                />
               </li>
             ))}
           </ul>
         </div>
       ))}
-      <p className="text-sm text-muted sm:col-span-full">
-        Tim kandang ditulis di atas.
-      </p>
     </div>
   );
 }

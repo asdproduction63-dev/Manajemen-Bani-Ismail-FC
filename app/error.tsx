@@ -15,9 +15,7 @@ export default function ErrorPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <h1 className="font-display text-4xl font-bold text-navy">
-        Data liga gagal dimuat
-      </h1>
+      <h1 className="title-page">Data liga gagal dimuat</h1>
       <p className="mt-2 max-w-prose text-muted">
         Periksa koneksi internetmu, lalu muat ulang. Kalau masih gagal, kabari
         admin liga.

@@ -57,9 +57,7 @@ export default function AgendaPage({ searchParams }: PageProps<"/agenda">) {
     <>
       <RefreshOnReturn />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="font-display text-5xl leading-none font-bold text-navy sm:text-6xl">
-          Agenda
-        </h1>
+        <h1 className="title-page">Agenda</h1>
         <p className="mt-2 mb-8 max-w-prose text-lg text-muted">
           Pertandingan, batas bayar patungan, dan kegiatan liga dalam satu
           daftar.
