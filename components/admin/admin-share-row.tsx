@@ -4,35 +4,37 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 
 import { Field } from "@/components/admin/field";
+import { SaveError } from "@/components/admin/save-error";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
 import { TeamColor } from "@/components/team-label";
+import { useSave } from "@/components/admin/use-save";
+import type { SaveResult } from "@/lib/admin-api";
 import { SHARE_NOTES_MAX } from "@/lib/bill-shares";
 import { formatLongDay, formatRupiah, formatTime } from "@/lib/format";
 import type { BillShare } from "@/lib/types";
+
+export type SharePayment =
+  { status: "paid"; notes: string } | { status: "unpaid" };
 
 /** Satu peserta di detail tagihan admin, dengan tanda lunas dan pembatalannya. */
 export function AdminShareRow({
   share,
   canEdit,
-  onPaid,
-  onUnpaid,
+  onSave,
 }: {
   share: BillShare;
   /** false untuk tagihan yang sudah ditutup atau dibatalkan. */
   canEdit: boolean;
-  onPaid: (notes: string | null) => void;
-  onUnpaid: () => void;
+  onSave: (payment: SharePayment) => Promise<SaveResult>;
 }) {
   const [isAsking, setIsAsking] = useState(false);
+  const { isSaving, failure, run, clear } = useSave();
   const isPaid = share.status === "paid";
   const buttonId = `bayar-${share.id}`;
 
   // Panel hilang saat ditutup, jadi fokus kembali ke tombol baris ini.
-  function close(action?: () => void) {
-    flushSync(() => {
-      setIsAsking(false);
-      action?.();
-    });
+  function close() {
+    flushSync(() => setIsAsking(false));
     document.getElementById(buttonId)?.focus();
   }
 
@@ -60,7 +62,10 @@ export function AdminShareRow({
           <button
             id={buttonId}
             type="button"
-            onClick={() => setIsAsking(true)}
+            onClick={() => {
+              clear();
+              setIsAsking(true);
+            }}
             aria-label={`${isPaid ? "Batalkan lunas" : "Tandai lunas"} ${share.name}`}
             className={isPaid ? secondaryButton : primaryButton}
           >
@@ -71,17 +76,21 @@ export function AdminShareRow({
       {isAsking ? (
         <form
           aria-label={`${isPaid ? "Batalkan lunas" : "Tandai lunas"} ${share.name}`}
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
+            if (isSaving) return;
             const notes = String(
               new FormData(event.currentTarget).get("notes") ?? "",
             ).trim();
-            close(isPaid ? onUnpaid : () => onPaid(notes || null));
+            const failed = await run(() =>
+              onSave(isPaid ? { status: "unpaid" } : { status: "paid", notes }),
+            );
+            if (!failed) close();
           }}
           onKeyDown={(event) => {
             if (event.key !== "Escape") return;
             event.stopPropagation();
-            close();
+            if (!isSaving) close();
           }}
           className="mt-3 bg-tint p-4"
         >
@@ -107,29 +116,42 @@ export function AdminShareRow({
               )}
             </Field>
           )}
+          <SaveError failure={failure} />
           <div className="mt-4 flex flex-wrap gap-3">
             {isPaid ? (
               <>
                 <button
                   type="button"
                   autoFocus
-                  onClick={() => close()}
+                  disabled={isSaving}
+                  onClick={close}
                   className={secondaryButton}
                 >
                   Tidak jadi
                 </button>
-                <button type="submit" className={primaryButton}>
-                  Ya, batalkan lunas
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className={primaryButton}
+                >
+                  {isSaving ? "Menyimpan..." : "Ya, batalkan lunas"}
                 </button>
               </>
             ) : (
               <>
-                <button type="submit" className={primaryButton}>
-                  Lunas {formatRupiah(share.amount)}
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className={primaryButton}
+                >
+                  {isSaving
+                    ? "Menyimpan..."
+                    : `Lunas ${formatRupiah(share.amount)}`}
                 </button>
                 <button
                   type="button"
-                  onClick={() => close()}
+                  disabled={isSaving}
+                  onClick={close}
                   className={secondaryButton}
                 >
                   Tidak jadi

@@ -9,7 +9,8 @@ import { queryAgendaItems } from "@/lib/db/queries/agenda";
 import { DEFAULT_FIXTURE_FILTER } from "@/lib/fixture-filter";
 import type { AgendaItem } from "@/lib/types";
 
-async function getAgendaItems(): Promise<AgendaItem[]> {
+/** Semua kegiatan tambahan, termasuk yang sudah lewat. */
+export async function getAgendaItems(): Promise<AgendaItem[]> {
   "use cache";
   cacheTag(AGENDA_TAG);
   cacheLife("minutes");

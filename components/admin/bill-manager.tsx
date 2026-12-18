@@ -4,14 +4,17 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { AdminBillRow } from "@/components/admin/admin-bill-row";
+import type { SharePayment } from "@/components/admin/admin-share-row";
 import { BillDetail } from "@/components/admin/bill-detail";
 import { BillForm } from "@/components/admin/bill-form";
 import { ManagerHeader } from "@/components/admin/manager-header";
 import { SharePicker } from "@/components/admin/share-picker";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
-import { listParticipants } from "@/lib/bill-shares";
+import { useServerData } from "@/components/admin/use-save";
+import { sendAdmin, type SaveResult } from "@/lib/admin-api";
+import { listParticipants, type ShareDraft } from "@/lib/bill-shares";
 import { amountDue, groupBillsForAdmin, summarizeShares } from "@/lib/bills";
-import type { BillFormData } from "@/lib/bill-form";
+import type { BillFormValues } from "@/lib/bill-form";
 import { formatRupiah } from "@/lib/format";
 import type { AdminBill, BillShare, Match, Player, Team } from "@/lib/types";
 
@@ -40,8 +43,11 @@ export function BillManager({
   /** YYYY-MM-DD, WIB. */
   today: string;
 }) {
-  // TODO: ganti state ini dengan Server Action pada task backend Patungan.
-  const [bills, setBills] = useState(initialBills);
+  const {
+    data: bills,
+    setData: setBills,
+    refresh,
+  } = useServerData(initialBills);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [message, setMessage] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -87,57 +93,72 @@ export function BillManager({
     headingRef.current?.focus();
   }
 
-  function add(data: BillFormData) {
-    const id = Math.max(0, ...bills.map((bill) => bill.id)) + 1;
-    setBills([...bills, { ...data, id, status: "open", shares: [] }]);
-    // Tagihan tanpa peserta belum berguna, jadi langsung lanjut memilihnya.
-    setEditing({ form: "shares", id, fromDetail: false });
-    setMessage(`${data.title} dibuat. Sekarang pilih pesertanya.`);
+  /** Menyimpan lewat API, lalu memakai tagihan yang dibalas server. */
+  async function send(
+    method: "POST" | "PUT" | "PATCH",
+    path: string,
+    body: object,
+    onSaved: (bill: AdminBill) => void,
+  ): Promise<SaveResult> {
+    const result = await sendAdmin<{ bill: AdminBill }>(method, path, body);
+    if (!result.ok) return result.failure;
+    const { bill } = result.data;
+    setBills((current) =>
+      current.some(({ id }) => id === bill.id)
+        ? current.map((item) => (item.id === bill.id ? bill : item))
+        : [...current, bill],
+    );
+    refresh();
+    onSaved(bill);
+    return null;
   }
 
-  function replace(bill: AdminBill) {
-    setBills(bills.map((item) => (item.id === bill.id ? bill : item)));
-  }
+  const add = (values: BillFormValues) =>
+    send("POST", "patungan", values, ({ id, title }) => {
+      // Tagihan tanpa peserta belum berguna, jadi langsung lanjut memilihnya.
+      setEditing({ form: "shares", id, fromDetail: false });
+      setMessage(`${title} dibuat. Sekarang pilih pesertanya.`);
+    });
 
-  function edit(bill: AdminBill, data: BillFormData) {
-    const next = { ...bill, ...data };
-    replace(next);
-    const assigned = summarizeShares(bill.shares).total;
-    if (bill.shares.length > 0 && assigned !== next.totalAmount) {
-      setEditing({ form: "shares", id: bill.id, fromDetail: true });
+  const edit = ({ id }: AdminBill, values: BillFormValues) =>
+    send("PUT", `patungan/${id}`, values, (bill) => {
+      const assigned = summarizeShares(bill.shares).total;
+      if (bill.shares.length > 0 && assigned !== bill.totalAmount) {
+        setEditing({ form: "shares", id, fromDetail: true });
+        setMessage(
+          "Tagihan diperbarui. Nominal peserta belum pas dengan total, jadi sesuaikan di bawah.",
+        );
+        return;
+      }
+      finish(`${bill.title} diperbarui.`);
+    });
+
+  const changeStatus = ({ id }: AdminBill, status: AdminBill["status"]) =>
+    send("PUT", `patungan/${id}/status`, { status }, ({ title }) =>
       setMessage(
-        "Tagihan diperbarui. Nominal peserta belum pas dengan total, jadi sesuaikan di bawah.",
-      );
-      return;
-    }
-    finish(`${next.title} diperbarui.`);
-  }
-
-  function changeStatus(bill: AdminBill, status: AdminBill["status"]) {
-    replace({ ...bill, status });
-    setMessage(
-      `${bill.title} ${{ open: "dibuka lagi", closed: "ditutup", cancelled: "dibatalkan" }[status]}.`,
+        `${title} ${{ open: "dibuka lagi", closed: "ditutup", cancelled: "dibatalkan" }[status]}.`,
+      ),
     );
-  }
 
-  function changeShare(bill: AdminBill, share: BillShare) {
-    const shares = bill.shares.map((item) =>
-      item.id === share.id ? share : item,
+  const changeShare = (
+    { id }: AdminBill,
+    share: BillShare,
+    payment: SharePayment,
+  ) =>
+    send("PATCH", `patungan/${id}/peserta/${share.id}`, payment, ({ shares }) =>
+      setMessage(
+        payment.status === "unpaid"
+          ? `${share.name} kembali belum bayar.`
+          : shares.every(({ status }) => status === "paid")
+            ? `${share.name} lunas. Semua peserta sudah bayar.`
+            : `${share.name} lunas.`,
+      ),
     );
-    replace({ ...bill, shares });
-    setMessage(
-      share.status === "unpaid"
-        ? `${share.name} kembali belum bayar.`
-        : shares.every(({ status }) => status === "paid")
-          ? `${share.name} lunas. Semua peserta sudah bayar.`
-          : `${share.name} lunas.`,
-    );
-  }
 
-  function saveShares(bill: AdminBill, shares: BillShare[]) {
-    replace({ ...bill, shares });
-    finish(`Peserta ${bill.title} disimpan.`);
-  }
+  const saveShares = ({ id }: AdminBill, shares: ShareDraft) =>
+    send("PUT", `patungan/${id}/peserta`, { shares }, ({ title }) =>
+      finish(`Peserta ${title} disimpan.`),
+    );
 
   return (
     <>
@@ -154,7 +175,9 @@ export function BillManager({
       {editedBill && editing?.form === "detail" ? (
         <BillDetail
           bill={editedBill}
-          onChangeShare={(share) => changeShare(editedBill, share)}
+          onChangeShare={(share, payment) =>
+            changeShare(editedBill, share, payment)
+          }
           onEdit={() =>
             open({ form: "edit", id: editedBill.id, fromDetail: true })
           }
@@ -169,14 +192,14 @@ export function BillManager({
           key={editedBill.id}
           bill={editedBill}
           participants={listParticipants(editedBill, teams, players)}
-          onSave={(shares) => saveShares(editedBill, shares)}
+          onSave={(draft) => saveShares(editedBill, draft)}
           onCancel={cancel}
         />
       ) : editing !== null ? (
         <BillForm
           bill={editedBill ?? null}
           matches={matches}
-          onSave={editedBill ? (data) => edit(editedBill, data) : add}
+          onSave={editedBill ? (values) => edit(editedBill, values) : add}
           onCancel={cancel}
         />
       ) : groups.length > 0 ? (

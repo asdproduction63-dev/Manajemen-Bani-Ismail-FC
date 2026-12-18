@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { LoginForm } from "@/components/masuk/login-form";
-import { getDemoAdmin } from "@/lib/auth/demo-session";
+import { getPageAdmin } from "@/lib/auth/admin-page";
 
 export const metadata: Metadata = {
   title: "Masuk admin",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 /** Admin yang sesinya masih berlaku tidak perlu mengisi form lagi. */
 async function SkipIfSignedIn() {
-  if (await getDemoAdmin()) redirect("/admin/pertandingan");
+  if (await getPageAdmin()) redirect("/admin/pertandingan");
   return null;
 }
 

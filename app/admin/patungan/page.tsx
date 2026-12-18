@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { BillManager } from "@/components/admin/bill-manager";
-import { requireAdminPage } from "@/lib/auth/demo-session";
+import { requireAdminPage } from "@/lib/auth/admin-page";
 import { getAdminBills } from "@/lib/data/admin-bills";
 import { getAdminMatches } from "@/lib/data/admin-matches";
 import { todayInJakarta } from "@/lib/format";

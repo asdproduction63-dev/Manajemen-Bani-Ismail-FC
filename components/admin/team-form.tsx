@@ -1,9 +1,14 @@
 "use client";
 
 import { Field } from "@/components/admin/field";
-import { primaryButton, secondaryButton } from "@/components/admin/styles";
+import { SaveActions } from "@/components/admin/save-actions";
 import { useAdminForm } from "@/components/admin/use-admin-form";
-import { parseTeamForm, toTeamFormValues } from "@/lib/team-form";
+import type { SaveResult } from "@/lib/admin-api";
+import {
+  parseTeamForm,
+  toTeamFormValues,
+  type TeamFormValues,
+} from "@/lib/team-form";
 import type { Team } from "@/lib/types";
 
 export function TeamForm({
@@ -15,11 +20,11 @@ export function TeamForm({
   /** null untuk tim baru. */
   team: Team | null;
   others: Team[];
-  onSave: (data: Omit<Team, "id">) => void;
+  onSave: (values: TeamFormValues) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const initial = toTeamFormValues(team);
-  const { errors, formProps } = useAdminForm({
+  const { errors, formProps, actionProps } = useAdminForm({
     initial,
     parse: (values) => parseTeamForm(values, others),
     onSave,
@@ -65,14 +70,10 @@ export function TeamForm({
           )}
         </Field>
       </div>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button type="submit" className={primaryButton}>
-          {team ? "Simpan perubahan" : "Tambah tim"}
-        </button>
-        <button type="button" onClick={onCancel} className={secondaryButton}>
-          Batal
-        </button>
-      </div>
+      <SaveActions
+        {...actionProps}
+        label={team ? "Simpan perubahan" : "Tambah tim"}
+      />
     </form>
   );
 }

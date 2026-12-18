@@ -5,12 +5,18 @@ import { useRef, useState } from "react";
 import { ManagerHeader } from "@/components/admin/manager-header";
 import { secondaryButton } from "@/components/admin/styles";
 import { TeamForm } from "@/components/admin/team-form";
+import { useServerData } from "@/components/admin/use-save";
 import { TeamLabel } from "@/components/team-label";
+import { sendAdmin, type SaveResult } from "@/lib/admin-api";
+import type { TeamFormValues } from "@/lib/team-form";
 import type { Team } from "@/lib/types";
 
 export function TeamManager({ initialTeams }: { initialTeams: Team[] }) {
-  // TODO: ganti state ini dengan Server Action pada task backend Panel Admin.
-  const [teams, setTeams] = useState(initialTeams);
+  const {
+    data: teams,
+    setData: setTeams,
+    refresh,
+  } = useServerData(initialTeams);
   /** "new" untuk form kosong, angka untuk id yang sedang diubah. */
   const [editing, setEditing] = useState<"new" | number | null>(null);
   const [message, setMessage] = useState("");
@@ -29,18 +35,22 @@ export function TeamManager({ initialTeams }: { initialTeams: Team[] }) {
     headingRef.current?.focus();
   }
 
-  function save(data: Omit<Team, "id">) {
-    setTeams((current) =>
-      editing === "new"
-        ? [
-            ...current,
-            { ...data, id: Math.max(0, ...current.map(({ id }) => id)) + 1 },
-          ]
-        : current.map((team) =>
-            team.id === editing ? { ...data, id: team.id } : team,
-          ),
+  async function save(values: TeamFormValues): Promise<SaveResult> {
+    const isNew = editing === "new";
+    const result = await sendAdmin<{ team: Team }>(
+      isNew ? "POST" : "PUT",
+      isNew ? "tim" : `tim/${editing}`,
+      values,
     );
-    finish(`${data.name} ${editing === "new" ? "ditambahkan" : "diperbarui"}.`);
+    if (!result.ok) return result.failure;
+    const { team } = result.data;
+    setTeams((current) => [
+      ...current.filter(({ id }) => id !== team.id),
+      team,
+    ]);
+    refresh();
+    finish(`${team.name} ${isNew ? "ditambahkan" : "diperbarui"}.`);
+    return null;
   }
 
   return (

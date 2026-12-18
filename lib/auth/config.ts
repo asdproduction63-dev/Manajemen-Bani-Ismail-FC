@@ -1,5 +1,6 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { username } from "better-auth/plugins/username";
 
 import {
   accounts,
@@ -35,11 +36,8 @@ function readBaseUrl(env: Env): {
       };
 }
 
-/** Login admin dengan email dan kata sandi. Pendaftaran umum ditutup. */
-export function createAuth(
-  db: Parameters<typeof drizzleAdapter>[0],
-  env: Env,
-) {
+/** Login dengan nama pengguna dan kata sandi. Pendaftaran umum ditutup. */
+export function createAuth(db: Parameters<typeof drizzleAdapter>[0], env: Env) {
   const secret = env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error("BETTER_AUTH_SECRET belum diisi (minimal 32 karakter).");
@@ -59,8 +57,11 @@ export function createAuth(
         rateLimit: rateLimits,
       },
     }),
-    // Akun admin hanya dibuat lewat `npm run admin:buat`.
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    // Akun hanya dibuat lewat `npm run admin:buat`, jadi jalur email (masuk
+    // maupun daftar) mati dan nama pengguna tidak bisa diintip atau diubah.
+    emailAndPassword: { enabled: false },
+    plugins: [username({ displayUsername: false })],
+    disabledPaths: ["/is-username-available", "/update-user"],
     user: {
       additionalFields: {
         role: { type: "string", input: false },
@@ -69,7 +70,7 @@ export function createAuth(
     rateLimit: {
       enabled: true,
       storage: "database",
-      customRules: { "/sign-in/email": { window: 60, max: 5 } },
+      customRules: { "/sign-in/username": { window: 60, max: 5 } },
     },
     advanced: { useSecureCookies: secure },
     telemetry: { enabled: false },

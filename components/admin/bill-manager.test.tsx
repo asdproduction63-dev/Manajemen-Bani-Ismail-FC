@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { BillManager } from "@/components/admin/bill-manager";
 import type { AdminBill, BillShare } from "@/lib/types";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const share = (id: number, status: BillShare["status"]): BillShare => ({
   id,

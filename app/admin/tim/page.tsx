@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { TeamManager } from "@/components/admin/team-manager";
-import { requireAdminPage } from "@/lib/auth/demo-session";
+import { requireAdminPage } from "@/lib/auth/admin-page";
 import { getTeams } from "@/lib/data/teams";
 
 export const metadata: Metadata = { title: "Kelola tim" };

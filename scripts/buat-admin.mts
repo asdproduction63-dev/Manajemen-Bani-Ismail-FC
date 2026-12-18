@@ -1,4 +1,4 @@
-// Membuat akun admin, atau mengganti kata sandinya bila email sudah terdaftar:
+// Membuat akun, atau mengganti kata sandinya bila nama penggunanya sudah ada:
 //   npm run admin:buat
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
@@ -8,10 +8,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 
 import {
-  adminInputProblem,
+  accountInputProblem,
+  type AccountRole,
   PASSWORD_MIN,
-  saveAdmin,
-} from "../lib/auth/save-admin.ts";
+  saveAccount,
+} from "../lib/auth/save-account.ts";
 
 const env: Record<string, string> = {};
 config({ path: ".env.local", processEnv: env, quiet: true });
@@ -33,7 +34,11 @@ const output = new Writable({
     done();
   },
 });
-const terminal = createInterface({ input: process.stdin, output, terminal: true });
+const terminal = createInterface({
+  input: process.stdin,
+  output,
+  terminal: true,
+});
 
 /** Ketikan kata sandi tidak ditampilkan. */
 async function askPassword(label: string) {
@@ -45,24 +50,36 @@ async function askPassword(label: string) {
   return answer;
 }
 
-const name = await terminal.question("Nama admin: ");
-const email = await terminal.question("Email: ");
-const password = await askPassword(`Kata sandi (minimal ${PASSWORD_MIN} karakter): `);
+const username = await terminal.question("Nama pengguna: ");
+const kind = await terminal.question(
+  "Jenis akun, ketik admin atau biasa (kosong = admin): ",
+);
+const role: AccountRole | undefined = (
+  { "": "admin", admin: "admin", biasa: "member" } as const
+)[kind.trim().toLowerCase()];
+if (!role) fail("Jenis akun harus admin atau biasa.");
+const password = await askPassword(
+  `Kata sandi (minimal ${PASSWORD_MIN} karakter): `,
+);
 const repeated = await askPassword("Ulangi kata sandi: ");
 terminal.close();
 
 const problem =
-  adminInputProblem({ name, email, password }) ??
+  accountInputProblem({ username, password }) ??
   (password === repeated ? null : "Kedua kata sandi tidak sama.");
 if (problem) fail(problem);
 
 const client = new Client({ connectionString });
 await client.connect();
 try {
-  const result = await saveAdmin(drizzle({ client }), { name, email, password });
+  const result = await saveAccount(drizzle({ client }), {
+    username,
+    password,
+    role,
+  });
   console.log(
     result === "created"
-      ? "Akun admin dibuat."
+      ? "Akun dibuat."
       : "Kata sandi diganti. Sesi lama akun ini sudah dikeluarkan.",
   );
 } finally {

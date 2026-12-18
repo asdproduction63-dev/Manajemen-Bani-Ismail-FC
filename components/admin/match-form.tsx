@@ -3,11 +3,12 @@
 import { Field } from "@/components/admin/field";
 import { SaveActions } from "@/components/admin/save-actions";
 import { useAdminForm } from "@/components/admin/use-admin-form";
+import type { SaveResult } from "@/lib/admin-api";
 import {
   parseMatchForm,
   SCHEDULE_STATUS_LABEL,
   toMatchFormValues,
-  type MatchFormData,
+  type MatchFormValues,
 } from "@/lib/match-form";
 import type { AdminMatch, Match, Team } from "@/lib/types";
 
@@ -22,11 +23,11 @@ export function MatchForm({
   match: AdminMatch | null;
   teams: Team[];
   others: Match[];
-  onSave: (data: MatchFormData) => void;
+  onSave: (values: MatchFormValues) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const initial = toMatchFormValues(match);
-  const { errors, formProps, confirmProps } = useAdminForm({
+  const { errors, formProps, actionProps } = useAdminForm({
     initial,
     parse: (values) => parseMatchForm(values, teams, others),
     confirm: (data) =>
@@ -121,7 +122,7 @@ export function MatchForm({
         </div>
       </div>
       <SaveActions
-        {...confirmProps}
+        {...actionProps}
         label={match ? "Simpan perubahan" : "Tambah pertandingan"}
         confirmLabel="Ya, batalkan laga"
       />

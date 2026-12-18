@@ -1,9 +1,13 @@
 "use client";
 
-import { AdminShareRow } from "@/components/admin/admin-share-row";
+import {
+  AdminShareRow,
+  type SharePayment,
+} from "@/components/admin/admin-share-row";
 import { BillStatusActions } from "@/components/admin/bill-status-actions";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
 import { PaymentProgress } from "@/components/patungan/payment-progress";
+import type { SaveResult } from "@/lib/admin-api";
 import { summarizeShares } from "@/lib/bills";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { AdminBill, BillShare } from "@/lib/types";
@@ -18,10 +22,13 @@ export function BillDetail({
   onClose,
 }: {
   bill: AdminBill;
-  onChangeShare: (share: BillShare) => void;
+  onChangeShare: (
+    share: BillShare,
+    payment: SharePayment,
+  ) => Promise<SaveResult>;
   onEdit: () => void;
   onEditShares: () => void;
-  onChangeStatus: (status: AdminBill["status"]) => void;
+  onChangeStatus: (status: AdminBill["status"]) => Promise<SaveResult>;
   onClose: () => void;
 }) {
   const summary = summarizeShares(bill.shares);
@@ -93,17 +100,7 @@ export function BillDetail({
                 key={share.id}
                 share={share}
                 canEdit={canEdit}
-                onPaid={(notes) =>
-                  onChangeShare({
-                    ...share,
-                    status: "paid",
-                    paidAt: new Date().toISOString(),
-                    notes,
-                  })
-                }
-                onUnpaid={() =>
-                  onChangeShare({ ...share, status: "unpaid", paidAt: null })
-                }
+                onSave={(payment) => onChangeShare(share, payment)}
               />
             ))}
           </ul>

@@ -18,21 +18,34 @@ import {
 // nama field-nya; pemetaan nama tabel ada di lib/auth/config.ts.
 
 /** Akun admin. Kata sandinya (hash) ada di tabel accounts. */
-export const users = pgTable("users", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  /** Hanya "admin" yang diterima API admin; sengaja tanpa nilai bawaan. */
-  role: text("role").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    /** Dipakai untuk masuk, selalu huruf kecil. */
+    username: text("username").notNull().unique(),
+    /** Wajib ada menurut Better Auth, tetapi situs ini tidak memakainya. */
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    /** Hanya "admin" yang diterima API admin; sengaja tanpa nilai bawaan. */
+    role: text("role", { enum: ["admin", "member"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("users_role_known", sql`${table.role} in ('admin', 'member')`),
+    check(
+      "users_username_lowercase",
+      sql`${table.username} = lower(${table.username})`,
+    ),
+  ],
+);
 
 export const sessions = pgTable(
   "sessions",

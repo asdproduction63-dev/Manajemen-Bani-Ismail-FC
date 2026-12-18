@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AgendaManager } from "@/components/admin/agenda-manager";
-import { requireAdminPage } from "@/lib/auth/demo-session";
-import { mockAgendaItems } from "@/lib/data/mock-agenda";
+import { requireAdminPage } from "@/lib/auth/admin-page";
+import { getAgendaItems } from "@/lib/data/agenda";
 import { todayInJakarta } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Kelola kegiatan" };
 
-// TODO: baca dari database setelah layar admin dihubungkan ke API. Sampai itu
-// ada, halaman ini hanya memakai data contoh dan tidak menyimpan apa pun.
 async function AgendaAdminContent() {
   await requireAdminPage();
-  const today = todayInJakarta();
-  return <AgendaManager initialItems={mockAgendaItems(today)} today={today} />;
+  return (
+    <AgendaManager
+      initialItems={await getAgendaItems()}
+      today={todayInJakarta()}
+    />
+  );
 }
 
 export default function AgendaAdminPage() {

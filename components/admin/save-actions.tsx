@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 
 import { ConfirmBox } from "@/components/admin/confirm-box";
+import { SaveError } from "@/components/admin/save-error";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
+import type { SaveFailure } from "@/lib/admin-api";
 
 /**
  * Tombol bawah form admin. Bila `question` terisi, simpanan ditahan sampai
@@ -11,15 +13,19 @@ import { primaryButton, secondaryButton } from "@/components/admin/styles";
  */
 export function SaveActions({
   label,
-  confirmLabel,
+  confirmLabel = "Ya, simpan",
   question,
+  isSaving,
+  failure,
   onConfirm,
   onBack,
   onCancel,
 }: {
   label: string;
-  confirmLabel: string;
+  confirmLabel?: string;
   question: string | null;
+  isSaving: boolean;
+  failure: SaveFailure | null;
   onConfirm: () => void;
   onBack: () => void;
   onCancel: () => void;
@@ -50,13 +56,26 @@ export function SaveActions({
     );
   }
   return (
-    <div className="mt-4 flex flex-wrap gap-3">
-      <button ref={submitRef} type="submit" className={primaryButton}>
-        {label}
-      </button>
-      <button type="button" onClick={onCancel} className={secondaryButton}>
-        Batal
-      </button>
-    </div>
+    <>
+      <SaveError failure={failure} />
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button
+          ref={submitRef}
+          type="submit"
+          disabled={isSaving}
+          className={primaryButton}
+        >
+          {isSaving ? "Menyimpan..." : label}
+        </button>
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={onCancel}
+          className={secondaryButton}
+        >
+          Batal
+        </button>
+      </div>
+    </>
   );
 }

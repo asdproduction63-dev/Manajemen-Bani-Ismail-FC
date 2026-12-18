@@ -15,9 +15,13 @@ export async function createTestDb() {
 }
 
 export async function addAdmin(db: TestDb, id = "admin-1") {
-  await db
-    .insert(users)
-    .values({ id, name: "Panitia", email: `${id}@contoh.test`, role: "admin" });
+  await db.insert(users).values({
+    id,
+    name: "Panitia",
+    username: id,
+    email: `${id}@contoh.test`,
+    role: "admin",
+  });
   return id;
 }
 

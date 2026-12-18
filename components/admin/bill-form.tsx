@@ -4,11 +4,12 @@ import { BillScopeField } from "@/components/admin/bill-scope-field";
 import { Field } from "@/components/admin/field";
 import { SaveActions } from "@/components/admin/save-actions";
 import { useAdminForm } from "@/components/admin/use-admin-form";
+import type { SaveResult } from "@/lib/admin-api";
 import {
   parseBillForm,
   SPLIT_METHOD_LABEL,
   toBillFormValues,
-  type BillFormData,
+  type BillFormValues,
 } from "@/lib/bill-form";
 import type { AdminBill, Match } from "@/lib/types";
 
@@ -21,11 +22,11 @@ export function BillForm({
   /** null untuk tagihan baru. */
   bill: AdminBill | null;
   matches: Match[];
-  onSave: (data: BillFormData) => void;
+  onSave: (values: BillFormValues) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const initial = toBillFormValues(bill);
-  const { errors, formProps, confirmProps } = useAdminForm({
+  const { errors, formProps, actionProps } = useAdminForm({
     initial,
     parse: (values) =>
       parseBillForm(
@@ -141,9 +142,8 @@ export function BillForm({
         </div>
       </div>
       <SaveActions
-        {...confirmProps}
+        {...actionProps}
         label={bill ? "Simpan perubahan" : "Buat tagihan"}
-        confirmLabel="Ya, simpan"
       />
     </form>
   );

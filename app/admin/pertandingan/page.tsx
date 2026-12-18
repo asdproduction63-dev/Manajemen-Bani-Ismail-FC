@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { MatchManager } from "@/components/admin/match-manager";
-import { requireAdminPage } from "@/lib/auth/demo-session";
+import { requireAdminPage } from "@/lib/auth/admin-page";
 import { getAdminMatches } from "@/lib/data/admin-matches";
 
 export const metadata: Metadata = { title: "Kelola pertandingan" };

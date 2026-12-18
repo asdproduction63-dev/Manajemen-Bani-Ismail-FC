@@ -6,15 +6,18 @@ import { Field } from "@/components/admin/field";
 import { SaveActions } from "@/components/admin/save-actions";
 import { StandingsPreview } from "@/components/admin/standings-preview";
 import { useAdminForm } from "@/components/admin/use-admin-form";
+import type { SaveResult } from "@/lib/admin-api";
 import { formatLongDay, formatTime } from "@/lib/format";
-import {
-  MAX_SCORE,
-  validateMatchResult,
-  type MatchResultInput,
-} from "@/lib/match-result";
+import { MAX_SCORE, validateMatchResult } from "@/lib/match-result";
 import { matchOutcome, visibleScore } from "@/lib/match-status";
 import { previewStandings } from "@/lib/standings-preview";
 import type { Match, Team } from "@/lib/types";
+
+export type ScoreFormValues = {
+  homeScore: string;
+  awayScore: string;
+  status: string;
+};
 
 export function ScoreForm({
   match,
@@ -30,11 +33,11 @@ export function ScoreForm({
   matches: Match[];
   /** Waktu server saat halaman dibuka, ISO 8601. */
   now: string;
-  onSave: (result: MatchResultInput) => void;
+  onSave: (values: ScoreFormValues) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const saved = visibleScore(match);
-  const initial = {
+  const initial: ScoreFormValues = {
     homeScore: saved ? String(saved.home) : "",
     awayScore: saved ? String(saved.away) : "",
     status: match.status === "live" ? "live" : "finished",
@@ -58,7 +61,7 @@ export function ScoreForm({
     match.status === "scheduled" &&
     Date.parse(match.matchDate) > Date.parse(now);
 
-  const { errors, formProps, confirmProps } = useAdminForm({
+  const { errors, formProps, actionProps } = useAdminForm({
     initial,
     parse: (next) => {
       const parsed = validateMatchResult({ matchId: match.id, ...next });
@@ -157,7 +160,7 @@ export function ScoreForm({
             {outcome}
           </p>
           <SaveActions
-            {...confirmProps}
+            {...actionProps}
             label="Simpan skor"
             confirmLabel="Ya, simpan skor"
           />

@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { ConfirmBox } from "@/components/admin/confirm-box";
+import { SaveError } from "@/components/admin/save-error";
 import { secondaryButton } from "@/components/admin/styles";
+import { useSave } from "@/components/admin/use-save";
+import type { SaveResult } from "@/lib/admin-api";
 import { NEXT_BILL_STATUS, summarizeShares } from "@/lib/bills";
 import { formatRupiah } from "@/lib/format";
 import type { AdminBill } from "@/lib/types";
@@ -42,17 +45,15 @@ export function BillStatusActions({
   onChange,
 }: {
   bill: AdminBill;
-  onChange: (status: Status) => void;
+  onChange: (status: Status) => Promise<SaveResult>;
 }) {
   const [asking, setAsking] = useState<Status | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { isSaving, failure, run } = useSave();
 
   // Tombol konfirmasi hilang, jadi fokus pindah ke judul bagian ini.
-  function close(action?: () => void) {
-    flushSync(() => {
-      setAsking(null);
-      action?.();
-    });
+  function close() {
+    flushSync(() => setAsking(null));
     headingRef.current?.focus();
   }
 
@@ -78,8 +79,11 @@ export function BillStatusActions({
           question={questionFor(bill, asking)}
           backLabel="Tidak jadi"
           confirmLabel={`Ya, ${ACTION_LABEL[asking].toLowerCase()}`}
-          onBack={() => close()}
-          onConfirm={() => close(() => onChange(asking))}
+          onBack={close}
+          onConfirm={() => {
+            close();
+            run(() => onChange(asking));
+          }}
         />
       ) : (
         <div className="mt-4 flex flex-wrap gap-3">
@@ -87,6 +91,7 @@ export function BillStatusActions({
             <button
               key={status}
               type="button"
+              disabled={isSaving}
               onClick={() => setAsking(status)}
               className={secondaryButton}
             >
@@ -95,6 +100,12 @@ export function BillStatusActions({
           ))}
         </div>
       )}
+      {isSaving ? (
+        <p role="status" className="mt-3 font-semibold text-navy">
+          Menyimpan...
+        </p>
+      ) : null}
+      <SaveError failure={failure} />
     </section>
   );
 }

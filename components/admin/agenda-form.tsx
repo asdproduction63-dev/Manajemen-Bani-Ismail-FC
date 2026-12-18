@@ -1,10 +1,15 @@
 "use client";
 
 import { Field } from "@/components/admin/field";
-import { primaryButton, secondaryButton } from "@/components/admin/styles";
+import { SaveActions } from "@/components/admin/save-actions";
 import { useAdminForm } from "@/components/admin/use-admin-form";
+import type { SaveResult } from "@/lib/admin-api";
 import { CATEGORY_LABEL } from "@/lib/agenda";
-import { parseAgendaForm, toFormValues } from "@/lib/agenda-form";
+import {
+  parseAgendaForm,
+  toFormValues,
+  type AgendaFormValues,
+} from "@/lib/agenda-form";
 import type { AgendaItem } from "@/lib/types";
 
 export function AgendaForm({
@@ -14,11 +19,11 @@ export function AgendaForm({
 }: {
   /** null untuk kegiatan baru. */
   item: AgendaItem | null;
-  onSave: (data: Omit<AgendaItem, "id">) => void;
+  onSave: (values: AgendaFormValues) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const initial = toFormValues(item);
-  const { errors, formProps } = useAdminForm({
+  const { errors, formProps, actionProps } = useAdminForm({
     initial,
     parse: parseAgendaForm,
     onSave,
@@ -114,14 +119,10 @@ export function AgendaForm({
           </Field>
         </div>
       </div>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button type="submit" className={primaryButton}>
-          {item ? "Simpan perubahan" : "Tambah kegiatan"}
-        </button>
-        <button type="button" onClick={onCancel} className={secondaryButton}>
-          Batal
-        </button>
-      </div>
+      <SaveActions
+        {...actionProps}
+        label={item ? "Simpan perubahan" : "Tambah kegiatan"}
+      />
     </form>
   );
 }

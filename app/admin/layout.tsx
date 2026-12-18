@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminNav } from "@/components/admin/admin-nav";
-import { getDemoAdmin } from "@/lib/auth/demo-session";
+import { getPageAdmin } from "@/lib/auth/admin-page";
+import { readDemoAccounts } from "@/lib/auth/demo";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 async function AdminBar() {
   // Tanpa sesi, halaman di bawahnya sudah mengarahkan ke /masuk.
-  const admin = await getDemoAdmin();
+  const admin = await getPageAdmin();
   return admin ? <AdminNav adminName={admin} /> : null;
 }
 
@@ -20,10 +21,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       <Suspense fallback={<div className="h-11 bg-navy" />}>
         <AdminBar />
       </Suspense>
-      <p className="bg-tint px-4 py-2 text-center text-sm">
-        Halaman percobaan. Perubahan belum tersimpan dan hilang saat halaman
-        dimuat ulang.
-      </p>
+      {readDemoAccounts(process.env) ? (
+        <p className="bg-tint px-4 py-2 text-center text-sm">
+          Mode akun dummy: data bisa dilihat, tetapi perubahan ditolak server.
+        </p>
+      ) : null}
       {children}
     </>
   );

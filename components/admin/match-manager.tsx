@@ -6,13 +6,14 @@ import { flushSync } from "react-dom";
 import { AdminMatchRow } from "@/components/admin/admin-match-row";
 import { ManagerHeader } from "@/components/admin/manager-header";
 import { MatchForm } from "@/components/admin/match-form";
-import { ScoreForm } from "@/components/admin/score-form";
+import { ScoreForm, type ScoreFormValues } from "@/components/admin/score-form";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
-import type { MatchFormData } from "@/lib/match-form";
+import { useServerData } from "@/components/admin/use-save";
+import { sendAdmin, type SaveResult } from "@/lib/admin-api";
+import type { MatchFormValues } from "@/lib/match-form";
 import { groupByDay, groupForAdmin } from "@/lib/match-groups";
-import type { MatchResultInput } from "@/lib/match-result";
 import { matchOutcome } from "@/lib/match-status";
-import type { AdminMatch, Team } from "@/lib/types";
+import type { AdminMatch, Match, Team } from "@/lib/types";
 
 const matchName = (match: { homeTeam: Team; awayTeam: Team }) =>
   `${match.homeTeam.name} lawan ${match.awayTeam.name}`;
@@ -37,8 +38,11 @@ export function MatchManager({
   /** Waktu server saat halaman dibuka, ISO 8601. */
   now: string;
 }) {
-  // TODO: ganti state ini dengan Server Action pada task backend Panel Admin.
-  const [matches, setMatches] = useState(initialMatches);
+  const {
+    data: matches,
+    setData: setMatches,
+    refresh,
+  } = useServerData(initialMatches);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [message, setMessage] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -73,42 +77,48 @@ export function MatchManager({
     } else headingRef.current?.focus();
   }
 
-  function saveSchedule({ homeTeamId, awayTeamId, ...data }: MatchFormData) {
-    const saved = {
-      ...data,
-      matchDate: new Date(data.matchDate).toISOString(),
-      homeTeam: teams.find(({ id }) => id === homeTeamId)!,
-      awayTeam: teams.find(({ id }) => id === awayTeamId)!,
-      homeScore: null,
-      awayScore: null,
-    };
-    setMatches((current) =>
-      editedMatch === null
-        ? [
-            ...current,
-            { ...saved, id: Math.max(0, ...current.map(({ id }) => id)) + 1 },
-          ]
-        : current.map((match) =>
-            match.id === editedMatch.id ? { ...saved, id: match.id } : match,
-          ),
+  async function saveSchedule(values: MatchFormValues): Promise<SaveResult> {
+    const result = await sendAdmin<{ match: AdminMatch }>(
+      editedMatch ? "PUT" : "POST",
+      editedMatch ? `pertandingan/${editedMatch.id}` : "pertandingan",
+      values,
     );
+    if (!result.ok) return result.failure;
+    const { match } = result.data;
+    setMatches((current) => [
+      ...current.filter(({ id }) => id !== match.id),
+      match,
+    ]);
+    refresh();
     finish(
-      `${matchName(saved)} ${
+      `${matchName(match)} ${
         editedMatch === null
           ? "dijadwalkan"
-          : saved.status === "cancelled"
+          : match.status === "cancelled"
             ? "dibatalkan"
             : "diperbarui"
       }.`,
     );
+    return null;
   }
 
-  function saveScore({ matchId, ...result }: MatchResultInput) {
-    const saved = { ...matches.find(({ id }) => id === matchId)!, ...result };
-    setMatches((current) =>
-      current.map((match) => (match.id === matchId ? saved : match)),
+  async function saveScore(
+    target: AdminMatch,
+    values: ScoreFormValues,
+  ): Promise<SaveResult> {
+    const result = await sendAdmin<{ match: Match }>(
+      "PUT",
+      `pertandingan/${target.id}/skor`,
+      values,
     );
+    if (!result.ok) return result.failure;
+    const saved = { ...target, ...result.data.match };
+    setMatches((current) =>
+      current.map((match) => (match.id === saved.id ? saved : match)),
+    );
+    refresh();
     finish(`${matchName(saved)}: ${matchOutcome(saved)}.`);
+    return null;
   }
 
   return (
@@ -130,7 +140,7 @@ export function MatchManager({
           teams={teams}
           matches={matches}
           now={now}
-          onSave={saveScore}
+          onSave={(values) => saveScore(editedMatch, values)}
           onCancel={cancel}
         />
       ) : editing !== null ? (

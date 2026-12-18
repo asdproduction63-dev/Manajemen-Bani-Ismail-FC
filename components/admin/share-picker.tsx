@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { SaveActions } from "@/components/admin/save-actions";
 import { secondaryButton } from "@/components/admin/styles";
 import { focusFirstInvalid } from "@/components/admin/use-admin-form";
+import { useSave } from "@/components/admin/use-save";
 import { TeamColor } from "@/components/team-label";
+import type { SaveResult } from "@/lib/admin-api";
 import {
   distribute,
   draftTotal,
@@ -16,7 +18,7 @@ import {
   type ShareDraft,
 } from "@/lib/bill-shares";
 import { formatRupiah } from "@/lib/format";
-import type { AdminBill, BillShare } from "@/lib/types";
+import type { AdminBill } from "@/lib/types";
 
 export function SharePicker({
   bill,
@@ -26,7 +28,7 @@ export function SharePicker({
 }: {
   bill: AdminBill;
   participants: Participant[];
-  onSave: (shares: BillShare[]) => void;
+  onSave: (draft: ShareDraft) => Promise<SaveResult>;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<ShareDraft>(() => toShareDraft(bill));
@@ -34,10 +36,14 @@ export function SharePicker({
   const [isEven, setIsEven] = useState(bill.shares.length === 0);
   const [isChecked, setIsChecked] = useState(false);
   const [question, setQuestion] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const { isSaving, failure, run, clear } = useSave();
 
   const paid = paidShares(bill);
   const result = parseShares(bill, participants, draft);
-  const errors = isChecked && !result.ok ? result.errors : {};
+  const errors: Record<string, string> =
+    isChecked && !result.ok ? result.errors : (failure?.errors ?? {});
   const sum = draftTotal(draft);
   const difference = bill.totalAmount - sum;
   const differenceText =
@@ -47,6 +53,7 @@ export function SharePicker({
   const unit = bill.splitMethod === "per_team" ? "tim" : "pemain";
 
   function update(next: ShareDraft, even: boolean) {
+    clear();
     setQuestion(null);
     setIsEven(even);
     setDraft(even ? distribute(bill, participants, next) : next);
@@ -59,24 +66,32 @@ export function SharePicker({
     update(next, isEven);
   }
 
+  async function save(form: HTMLFormElement) {
+    setQuestion(null);
+    const saved = await run(() => onSave(draft));
+    if (saved?.errors) focusFirstInvalid(form, saved.errors);
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSaving) return;
     if (!result.ok) {
       setIsChecked(true);
       focusFirstInvalid(event.currentTarget, result.errors);
     } else if (difference !== 0) {
       setQuestion(`${differenceText} Tetap simpan?`);
     } else {
-      onSave(result.data);
+      save(event.currentTarget);
     }
   }
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={onSubmit}
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || isSaving) return;
         if (question) setQuestion(null);
         else onCancel();
       }}
@@ -213,11 +228,10 @@ export function SharePicker({
           </p>
           <SaveActions
             label="Simpan peserta"
-            confirmLabel="Ya, simpan"
             question={question}
-            onConfirm={() => {
-              if (result.ok) onSave(result.data);
-            }}
+            isSaving={isSaving}
+            failure={failure}
+            onConfirm={() => save(formRef.current!)}
             onBack={() => setQuestion(null)}
             onCancel={onCancel}
           />
