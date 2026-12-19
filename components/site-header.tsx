@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
+
+import { AccountBadge, PlayerAreaLink } from "@/components/account-badge";
 import { SiteNav } from "@/components/site-nav";
 import { Wordmark } from "@/components/wordmark";
 
-/** Pintu masuk area pemain: daftar akun, ikut series, dan tarik nama. */
-function PlayerAreaLink({ className }: { className: string }) {
+/** Tombol akun; selama sesi dibaca tampil sebagai tombol Area pemain biasa. */
+function Account({ className }: { className: string }) {
   return (
-    <Link
-      href="/pemain"
-      className={`min-h-11 items-center rounded-[4px] border-2 border-navy px-3 font-semibold text-navy hover:bg-tint active:opacity-70 ${className}`}
-    >
-      Area pemain
-    </Link>
+    <Suspense fallback={<PlayerAreaLink className={className} />}>
+      <AccountBadge className={className} />
+    </Suspense>
   );
 }
 
@@ -27,13 +26,13 @@ export function SiteHeader() {
           >
             <Wordmark />
           </Link>
-          <PlayerAreaLink className="flex md:hidden" />
+          <Account className="flex md:hidden" />
         </div>
         <div className="flex items-center gap-4">
           <Suspense fallback={<div className="hidden md:block md:h-16" />}>
             <SiteNav />
           </Suspense>
-          <PlayerAreaLink className="hidden md:flex" />
+          <Account className="hidden md:flex" />
         </div>
       </div>
     </header>

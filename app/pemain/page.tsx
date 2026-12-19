@@ -73,6 +73,22 @@ async function MemberContent() {
   const player = claimable.find(({ id }) => id === profile.playerId) ?? null;
 
   const series = board?.series ?? null;
+  const placed =
+    series && profile.playerId !== null
+      ? series.lineup.find((entry) => entry.playerId === profile.playerId)
+      : undefined;
+  const placedTeam = placed?.teamId
+    ? board?.teams.find((team) => team.id === placed.teamId)
+    : null;
+  const status = !joined
+    ? placed
+      ? "Admin sudah memasukkanmu ke susunan series ini."
+      : "Kamu belum ada di daftar ikut series ini."
+    : placed
+      ? placedTeam
+        ? `Disetujui admin: kamu main di ${placedTeam.name}.`
+        : "Disetujui admin: kamu cadangan seluruh tim."
+      : "Sudah daftar. Menunggu admin memasukkanmu ke tim.";
   const deadline = series ? withdrawDeadline(series.playDate) : null;
   const canJoin = series ? now < new Date(series.startAt) : false;
   const canLeave = deadline ? now < new Date(deadline) : false;
@@ -103,11 +119,7 @@ async function MemberContent() {
               {series.endAt ? `–${formatTime(series.endAt)}` : ""} WIB
               {series.venue ? `, ${series.venue}` : ""}
             </p>
-            <p className="mt-3 font-semibold">
-              {joined
-                ? "Kamu sudah ada di daftar ikut series ini."
-                : "Kamu belum ada di daftar ikut series ini."}
-            </p>
+            <p className="mt-3 font-semibold">{status}</p>
             {deadline ? (
               <p className="text-sm text-muted">
                 Batas tarik nama: {formatLongDay(deadline)},{" "}

@@ -9,8 +9,10 @@ import { LogoutButton } from "@/components/admin/logout-button";
 const ITEMS = [
   { href: "/admin/pertandingan", label: "Pertandingan" },
   { href: "/admin/series", label: "Series" },
+  { href: "/admin/daftar-tunggu", label: "Daftar tunggu" },
   { href: "/admin/tim", label: "Tim" },
   { href: "/admin/pemain", label: "Pemain" },
+  { href: "/admin/akun", label: "Akun" },
   { href: "/admin/transfer", label: "Transfer" },
   { href: "/admin/patungan", label: "Patungan" },
   { href: "/admin/agenda", label: "Kegiatan" },

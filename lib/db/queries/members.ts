@@ -23,3 +23,28 @@ export async function queryClaimablePlayers(
     (row) => ({ id: Number(row.id), name: row.name, teamName: row.team_name }),
   );
 }
+
+/** Semua pemain beserta id akun yang mengakuinya, untuk halaman admin akun. */
+export async function queryPlayerOwners(
+  db: Executor,
+): Promise<(ClaimablePlayer & { ownerId: string | null })[]> {
+  const { rows } = await db.execute(sql`
+    select p.id, p.name, t.name as team_name,
+      (select u.id from ${users} u where u.player_id = p.id) as owner_id
+    from ${players} p join ${teams} t on t.id = p.team_id
+    order by t.name, p.name
+  `);
+  return (
+    rows as {
+      id: number;
+      name: string;
+      team_name: string;
+      owner_id: string | null;
+    }[]
+  ).map((row) => ({
+    id: Number(row.id),
+    name: row.name,
+    teamName: row.team_name,
+    ownerId: row.owner_id,
+  }));
+}
