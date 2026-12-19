@@ -1,3 +1,4 @@
+import type { Point } from "@/lib/geo";
 import type { Team } from "@/lib/types";
 
 export type LineupRole = "player" | "captain" | "acting_captain";
@@ -27,6 +28,8 @@ export type SeriesInfo = {
   startAt: string;
   endAt: string | null;
   venue: string | null;
+  venueAddress: string | null;
+  venuePoint: Point | null;
   mapsUrl: string | null;
   feePlayer: number | null;
   feeKeeper: number | null;
@@ -43,7 +46,16 @@ export type SeriesBoard = {
   series: SeriesInfo;
   teams: Team[];
   kickoffAt: string | null;
+  /** Nama yang mendaftar ikut, urut waktu daftar. */
+  signups: string[];
 };
+
+/** Batas tarik nama: sehari sebelum hari main, pukul 07.00 WIB. */
+export function withdrawDeadline(playDate: string): string {
+  const day = new Date(`${playDate}T07:00:00+07:00`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString();
+}
 
 const ROLE_ORDER: Record<LineupRole, number> = {
   captain: 0,

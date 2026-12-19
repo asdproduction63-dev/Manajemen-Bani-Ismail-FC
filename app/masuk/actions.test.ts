@@ -95,13 +95,13 @@ it("keluar mencabut sesi, jadi salinan kukinya tidak berlaku lagi", async () => 
   expect(await getAdminSession()).toBeNull();
 });
 
-it("pengguna biasa dikenali tetapi tidak mendapat sesi", async () => {
-  expect(await submit("pemain", PASSWORD)).toEqual({
-    username: "pemain",
-    isMember: true,
-  });
-  expect(state.jar.size).toBe(0);
-  expect(await db.select().from(sessions)).toHaveLength(0);
+it("pemain mendapat sesi area pemain, tetapi tetap ditolak API admin", async () => {
+  await expect(submit("pemain", PASSWORD)).rejects.toThrow("REDIRECT /pemain");
+  expect(state.jar.size).toBe(1);
+  expect(await db.select().from(sessions)).toHaveLength(1);
+  const [[name, { value }]] = [...state.jar];
+  state.headers.set("cookie", `${name}=${encodeURIComponent(value)}`);
+  expect(await getAdminSession()).toBeNull();
 });
 
 it("menjelaskan akun salah, terlalu sering mencoba, dan gangguan server", async () => {

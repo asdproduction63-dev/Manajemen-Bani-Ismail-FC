@@ -11,6 +11,9 @@ type SeriesRow = {
   start_at: Date | string;
   end_at: Date | string | null;
   venue: string | null;
+  venue_address: string | null;
+  venue_lat: number | null;
+  venue_lng: number | null;
   maps_url: string | null;
   fee_player: number | string | null;
   fee_keeper: number | string | null;
@@ -33,6 +36,8 @@ export const seriesColumns = sql`
   ${seriesInfo.id} as id, ${seriesInfo.playDate}::text as play_date,
   ${seriesInfo.title} as title, ${seriesInfo.startAt} as start_at,
   ${seriesInfo.endAt} as end_at, ${seriesInfo.venue} as venue,
+  ${seriesInfo.venueAddress} as venue_address, ${seriesInfo.venueLat} as venue_lat,
+  ${seriesInfo.venueLng} as venue_lng,
   ${seriesInfo.mapsUrl} as maps_url, ${seriesInfo.feePlayer} as fee_player,
   ${seriesInfo.feeKeeper} as fee_keeper, ${seriesInfo.contactName} as contact_name,
   ${seriesInfo.contactWhatsapp} as contact_whatsapp,
@@ -52,6 +57,11 @@ export function toSeries(
     startAt: new Date(row.start_at).toISOString(),
     endAt: row.end_at === null ? null : new Date(row.end_at).toISOString(),
     venue: row.venue,
+    venueAddress: row.venue_address,
+    venuePoint:
+      row.venue_lat === null || row.venue_lng === null
+        ? null
+        : { lat: Number(row.venue_lat), lng: Number(row.venue_lng) },
     mapsUrl: row.maps_url,
     feePlayer: amount(row.fee_player),
     feeKeeper: amount(row.fee_keeper),

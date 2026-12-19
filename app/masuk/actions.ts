@@ -12,8 +12,6 @@ export type LoginState = {
   fieldErrors?: { username?: string; password?: string };
   /** Kesalahan untuk seluruh form, misalnya akun tidak cocok. */
   error?: string;
-  /** Benar bila akunnya sah tetapi bukan admin. */
-  isMember?: boolean;
 };
 
 const ERRORS = {
@@ -29,9 +27,12 @@ async function authenticate(
 ): Promise<SignInResult> {
   const accounts = readDemoAccounts(process.env);
   if (!accounts) return signIn(username, password);
-  const role = findDemoRole(accounts, username, password);
-  if (role === "admin") await startDemoSession(username);
-  return role ?? "invalid";
+  // Akun dummy hanya untuk admin; akun pemain selalu akun sungguhan.
+  if (findDemoRole(accounts, username, password) === "admin") {
+    await startDemoSession(username);
+    return "admin";
+  }
+  return signIn(username, password);
 }
 
 export async function login(
@@ -51,6 +52,6 @@ export async function login(
 
   const result = await authenticate(username, password);
   if (result === "admin") redirect("/admin/pertandingan");
-  if (result === "member") return { username, isMember: true };
+  if (result === "member") redirect("/pemain");
   return { username, error: ERRORS[result] };
 }

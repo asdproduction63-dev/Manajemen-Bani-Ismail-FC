@@ -4,6 +4,7 @@ import { MATCHES_TAG, SERIES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { querySquads } from "@/lib/db/queries/players";
 import { queryNextSeries, querySeriesList } from "@/lib/db/queries/series";
+import { querySignups, type Signup } from "@/lib/db/queries/signups";
 import { queryTeams } from "@/lib/db/queries/teams";
 import type { SeriesBoard, SeriesInfo } from "@/lib/series";
 import type { SquadPlayer, Team } from "@/lib/types";
@@ -22,13 +23,17 @@ export async function getNextSeries(
     queryNextSeries(db, today),
     queryTeams(db),
   ]);
-  return next ? { ...next, teams } : null;
+  if (!next) return null;
+  const signups = await querySignups(db, next.series.id);
+  return { ...next, teams, signups: signups.map(({ name }) => name) };
 }
 
 export type SeriesAdminData = {
   series: SeriesInfo[];
   teams: Team[];
   players: SquadPlayer[];
+  /** Yang mendaftar ikut, per id series. */
+  signups: Record<number, Signup[]>;
 };
 
 /** Bahan halaman admin series. */
@@ -43,5 +48,9 @@ export async function getSeriesAdminData(): Promise<SeriesAdminData> {
     queryTeams(db),
     querySquads(db),
   ]);
-  return { series, teams, players };
+  const lists = await Promise.all(series.map(({ id }) => querySignups(db, id)));
+  const signups = Object.fromEntries(
+    series.map(({ id }, index) => [id, lists[index]]),
+  );
+  return { series, teams, players, signups };
 }

@@ -225,6 +225,7 @@ export function SeriesManager({ initial }: { initial: SeriesAdminData }) {
           series={current}
           teams={data.teams}
           players={data.players}
+          signups={data.signups[current.id] ?? []}
           onSave={saveLineup}
           onCancel={() => finish("")}
         />

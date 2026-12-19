@@ -1,3 +1,4 @@
+import { formatPoint, parsePoint } from "@/lib/geo";
 import type { SeriesInfo } from "@/lib/series";
 
 export const TITLE_MAX = 60;
@@ -14,6 +15,8 @@ export type SeriesFormField =
   | "startTime"
   | "endTime"
   | "venue"
+  | "venueAddress"
+  | "venuePoint"
   | "mapsUrl"
   | "feePlayer"
   | "feeKeeper"
@@ -28,6 +31,8 @@ export const SERIES_FIELDS: SeriesFormField[] = [
   "startTime",
   "endTime",
   "venue",
+  "venueAddress",
+  "venuePoint",
   "mapsUrl",
   "feePlayer",
   "feeKeeper",
@@ -53,6 +58,8 @@ export function toSeriesFormValues(
     startTime: series ? wibTime(series.startAt) : "",
     endTime: series?.endAt ? wibTime(series.endAt) : "",
     venue: series?.venue ?? "",
+    venueAddress: series?.venueAddress ?? "",
+    venuePoint: series?.venuePoint ? formatPoint(series.venuePoint) : "",
     mapsUrl: series?.mapsUrl ?? "",
     feePlayer: series?.feePlayer == null ? "" : String(series.feePlayer),
     feeKeeper: series?.feeKeeper == null ? "" : String(series.feeKeeper),
@@ -128,6 +135,14 @@ export function parseSeriesForm(values: SeriesFormValues): SeriesFormResult {
   if (venue.length > VENUE_MAX)
     errors.venue = `Lokasi paling panjang ${VENUE_MAX} huruf.`;
 
+  const venueAddress = text("venueAddress");
+  if (venueAddress.length > TEXT_MAX)
+    errors.venueAddress = `Paling panjang ${TEXT_MAX} huruf.`;
+  const rawPoint = text("venuePoint");
+  const venuePoint = rawPoint ? parsePoint(rawPoint) : null;
+  if (rawPoint && !venuePoint)
+    errors.venuePoint = "Tulis koordinat, mis. -6.312345, 106.678901.";
+
   const mapsUrl = parseUrl(text("mapsUrl"));
   if (mapsUrl === undefined)
     errors.mapsUrl = "Tempel link lengkap yang diawali https://.";
@@ -160,6 +175,8 @@ export function parseSeriesForm(values: SeriesFormValues): SeriesFormResult {
       startAt: `${playDate}T${startTime}:00+07:00`,
       endAt: endTime ? `${playDate}T${endTime}:00+07:00` : null,
       venue: venue || null,
+      venueAddress: venueAddress || null,
+      venuePoint,
       mapsUrl: mapsUrl ?? null,
       feePlayer: feePlayer ?? null,
       feeKeeper: feeKeeper ?? null,

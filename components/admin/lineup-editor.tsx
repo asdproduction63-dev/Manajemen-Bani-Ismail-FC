@@ -8,6 +8,7 @@ import { useSave } from "@/components/admin/use-save";
 import { TeamLabel } from "@/components/team-label";
 import type { SaveResult } from "@/lib/admin-api";
 import { ROLE_LABEL, type LineupRole, type SeriesInfo } from "@/lib/series";
+import type { Signup } from "@/lib/db/queries/signups";
 import type { LineupInput } from "@/lib/series-form";
 import type { SquadPlayer, Team } from "@/lib/types";
 
@@ -20,10 +21,13 @@ export function LineupEditor({
   series,
   teams,
   players,
+  signups,
   onSave,
   onCancel,
 }: {
   series: SeriesInfo;
+  /** Yang mendaftar ikut lewat Area pemain. */
+  signups: Signup[];
   teams: Team[];
   players: SquadPlayer[];
   onSave: (input: LineupInput) => Promise<SaveResult>;
@@ -87,6 +91,30 @@ export function LineupEditor({
         Pilih siapa yang main di tiap tim. Tim pemain mengikuti data tim saat
         ini; pindahkan pemain lewat halaman Transfer bila perlu.
       </p>
+
+      <section aria-label="Yang mendaftar ikut" className="mt-6 bg-tint p-4">
+        <h3 className="font-semibold">
+          Yang mendaftar ikut lewat situs ({signups.length})
+        </h3>
+        {signups.length > 0 ? (
+          <ol className="mt-1 list-decimal columns-1 pl-6 sm:columns-2">
+            {signups.map((signup) => (
+              <li key={signup.userId}>
+                {signup.name}
+                {signup.teamName ? (
+                  <span className="text-muted">, {signup.teamName}</span>
+                ) : (
+                  <span className="text-muted">
+                    , belum tersambung ke pemain
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-muted">Belum ada pendaftar.</p>
+        )}
+      </section>
 
       <div className="mt-6 grid gap-x-8 gap-y-8 lg:grid-cols-2">
         {teams.map((team) => {

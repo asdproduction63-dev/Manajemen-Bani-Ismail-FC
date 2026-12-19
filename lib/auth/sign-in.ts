@@ -1,11 +1,10 @@
 import "server-only";
 
-import { getAuth } from "@/lib/auth";
 import { applyAuthCookies, postAuth } from "@/lib/auth/request";
 
 export type SignInResult =
   | "admin"
-  /** Akun sah tetapi bukan admin; tidak diberi sesi. */
+  /** Akun pemain; mendapat sesi untuk area pemain, tidak untuk admin. */
   | "member"
   | "invalid"
   | "limited"
@@ -21,19 +20,11 @@ export async function signIn(
     if (response.status >= 500) return "failed";
     if (!response.ok) return "invalid";
 
-    const { token, user } = (await response.json()) as {
-      token: string;
-      user: { role?: string };
-    };
-    if (user.role !== "admin") {
-      const { internalAdapter } = await getAuth().$context;
-      await internalAdapter.deleteSession(token);
-      return "member";
-    }
+    const { user } = (await response.json()) as { user: { role?: string } };
     await applyAuthCookies(response);
-    return "admin";
+    return user.role === "admin" ? "admin" : "member";
   } catch (error) {
-    console.error("Masuk admin gagal", error);
+    console.error("Masuk gagal", error);
     return "failed";
   }
 }

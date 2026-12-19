@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Field } from "@/components/admin/field";
 import { SaveActions } from "@/components/admin/save-actions";
+import { secondaryButton } from "@/components/admin/styles";
 import { useAdminForm } from "@/components/admin/use-admin-form";
 import type { SaveResult } from "@/lib/admin-api";
 import type { SeriesInfo } from "@/lib/series";
@@ -31,6 +32,37 @@ export function SeriesForm({
     onSave,
     onCancel,
   });
+
+  const [locating, setLocating] = useState(false);
+  const [locateNote, setLocateNote] = useState("");
+
+  /** Saat admin berdiri di lapangan, titiknya diambil dari lokasi HP. */
+  function fillVenuePoint(button: HTMLButtonElement) {
+    const field = button.form?.elements.namedItem("venuePoint");
+    if (!(field instanceof HTMLInputElement)) return;
+    if (!("geolocation" in navigator)) {
+      setLocateNote("Perangkat ini tidak bisa membaca lokasi.");
+      return;
+    }
+    setLocating(true);
+    setLocateNote("");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        field.value = `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.focus();
+        setLocating(false);
+        setLocateNote("Titik terisi dari lokasi HP. Simpan untuk memakainya.");
+      },
+      () => {
+        setLocating(false);
+        setLocateNote(
+          "Lokasi tidak bisa dibaca. Izinkan akses lokasi, atau tempel koordinat.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
 
   const input = (
     name: SeriesFormField,
@@ -83,6 +115,28 @@ export function SeriesForm({
           "Jam dalam WIB.",
         )}
         {input("venue", "Lokasi (boleh kosong)", "text")}
+        {input("venueAddress", "Alamat lapangan (boleh kosong)", "text")}
+        <div>
+          {input(
+            "venuePoint",
+            "Titik lapangan (boleh kosong)",
+            "text",
+            "Koordinat dari Google Maps (tekan lama pada titik), mis. -6.312345, 106.678901. Dipakai untuk peta dan jarak.",
+          )}
+          <button
+            type="button"
+            disabled={locating}
+            onClick={(event) => fillVenuePoint(event.currentTarget)}
+            className={`${secondaryButton} mt-2`}
+          >
+            {locating ? "Membaca lokasi..." : "Pakai lokasi saya sekarang"}
+          </button>
+          {locateNote ? (
+            <p role="status" className="mt-1 text-sm font-semibold text-navy">
+              {locateNote}
+            </p>
+          ) : null}
+        </div>
         {input(
           "mapsUrl",
           "Link Google Maps (boleh kosong)",

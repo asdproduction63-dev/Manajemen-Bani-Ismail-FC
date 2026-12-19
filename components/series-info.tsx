@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { TeamLabel } from "@/components/team-label";
+import { VenueMap } from "@/components/venue-map";
 import { formatLongDay, formatRupiah, formatTime } from "@/lib/format";
 import {
   groupLineup,
@@ -42,7 +43,7 @@ function EntryName({ entry }: { entry: LineupEntry }) {
 
 /** Info lengkap satu series: jam, lokasi, HTM, susunan tim, cara bayar, catatan. */
 export function SeriesInfoSection({ board }: { board: SeriesBoard }) {
-  const { series, teams, kickoffAt } = board;
+  const { series, teams, kickoffAt, signups } = board;
   const { squads, reserves } = groupLineup(series.lineup, teams);
   const facts = [
     { label: "Tanggal", value: formatLongDay(series.startAt) },
@@ -83,6 +84,9 @@ export function SeriesInfoSection({ board }: { board: SeriesBoard }) {
               {series.venue ? (
                 <span className="block font-semibold">{series.venue}</span>
               ) : null}
+              {series.venueAddress ? (
+                <span className="block text-sm">{series.venueAddress}</span>
+              ) : null}
               {series.mapsUrl ? (
                 <a
                   href={series.mapsUrl}
@@ -110,6 +114,26 @@ export function SeriesInfoSection({ board }: { board: SeriesBoard }) {
           </div>
         ) : null}
       </dl>
+
+      <VenueMap series={series} />
+
+      <h3 className="mt-8 font-display text-2xl font-bold">
+        Daftar ikut ({signups.length})
+      </h3>
+      {signups.length > 0 ? (
+        <ol className="mt-2 list-decimal columns-1 pl-6 sm:columns-2">
+          {signups.map((name, index) => (
+            <li key={`${name}-${index}`} className="py-0.5">
+              {name}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-muted">Belum ada yang mendaftar lewat situs.</p>
+      )}
+      <Link href="/pemain" className={linkClass}>
+        Ikut atau tarik nama di Area pemain
+      </Link>
 
       <h3 className="mt-8 font-display text-2xl font-bold">Susunan tim</h3>
       {squads.length > 0 ? (

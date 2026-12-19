@@ -45,3 +45,40 @@ export async function updatePlayer(
     ? { ok: true, player: toSquadPlayer(rows[0] as Row) }
     : { ok: false, reason: "not_found" };
 }
+
+export type DeletePlayerOutcome =
+  | "deleted"
+  | "not_found"
+  /** Masih tercatat sebagai pencetak gol atau pemberi assist. */
+  | "has_goals"
+  /** Masih punya bagian tagihan patungan. */
+  | "has_bills";
+
+/**
+ * Hapus pemain permanen. Riwayat transfer dan susunan series ikut terhapus,
+ * akun yang mengakuinya dilepas. Pemain dengan gol, assist, atau tagihan
+ * ditolak supaya klasemen dan catatan uang tetap utuh.
+ */
+export async function deletePlayer(
+  db: Executor,
+  id: number,
+): Promise<DeletePlayerOutcome> {
+  const { rows } = await db.execute(sql`
+    select
+      exists (select 1 from ${players} where ${players.id} = ${id}) as found,
+      exists (select 1 from match_goals where scorer_id = ${id} or assist_id = ${id}) as has_goals,
+      exists (select 1 from bill_shares where player_id = ${id}) as has_bills
+  `);
+  const check = rows[0] as {
+    found: boolean;
+    has_goals: boolean;
+    has_bills: boolean;
+  };
+  if (!check.found) return "not_found";
+  if (check.has_goals) return "has_goals";
+  if (check.has_bills) return "has_bills";
+  const deleted = await db.execute(
+    sql`delete from ${players} where ${players.id} = ${id} returning ${players.id}`,
+  );
+  return deleted.rows.length > 0 ? "deleted" : "not_found";
+}

@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -12,6 +13,7 @@ import {
   timestamp,
   unique,
   varchar,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Tabel akun dan sesi milik Better Auth. Nama kolom di kode harus sama dengan
@@ -31,6 +33,13 @@ export const users = pgTable(
     image: text("image"),
     /** Hanya "admin" yang diterima API admin; sengaja tanpa nilai bawaan. */
     role: text("role", { enum: ["admin", "member"] }).notNull(),
+    /** Pemain yang diakui akun ini; satu pemain hanya untuk satu akun. */
+    playerId: integer("player_id")
+      .unique()
+      .references((): AnyPgColumn => players.id, { onDelete: "set null" }),
+    /** Titik rumah, hanya untuk menghitung jarak ke lapangan bagi pemilik akun. */
+    homeLat: doublePrecision("home_lat"),
+    homeLng: doublePrecision("home_lng"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -40,6 +49,12 @@ export const users = pgTable(
   },
   (table) => [
     check("users_role_known", sql`${table.role} in ('admin', 'member')`),
+    check(
+      "users_home_point",
+      sql`(${table.homeLat} is null) = (${table.homeLng} is null)
+        and coalesce(${table.homeLat} between -90 and 90, true)
+        and coalesce(${table.homeLng} between -180 and 180, true)`,
+    ),
     check(
       "users_username_lowercase",
       sql`${table.username} = lower(${table.username})`,
@@ -473,6 +488,9 @@ export const seriesInfo = pgTable(
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }),
     venue: varchar("venue", { length: 120 }),
+    venueAddress: text("venue_address"),
+    venueLat: doublePrecision("venue_lat"),
+    venueLng: doublePrecision("venue_lng"),
     mapsUrl: text("maps_url"),
     feePlayer: integer("fee_player"),
     feeKeeper: integer("fee_keeper"),
@@ -496,6 +514,12 @@ export const seriesInfo = pgTable(
     check(
       "series_info_end_after_start",
       sql`${table.endAt} is null or ${table.endAt} > ${table.startAt}`,
+    ),
+    check(
+      "series_info_venue_point",
+      sql`(${table.venueLat} is null) = (${table.venueLng} is null)
+        and coalesce(${table.venueLat} between -90 and 90, true)
+        and coalesce(${table.venueLng} between -180 and 180, true)`,
     ),
     check(
       "series_info_fees_not_negative",
@@ -540,6 +564,29 @@ export const seriesLineup = pgTable(
     check(
       "series_lineup_one_person",
       sql`num_nonnulls(${table.playerId}, ${table.guestName}) = 1`,
+    ),
+  ],
+);
+
+/** Pemain yang mendaftar ikut satu series; admin yang membagi ke tim. */
+export const seriesSignups = pgTable(
+  "series_signups",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    seriesId: integer("series_id")
+      .notNull()
+      .references(() => seriesInfo.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("series_signups_series_user_unique").on(
+      table.seriesId,
+      table.userId,
     ),
   ],
 );

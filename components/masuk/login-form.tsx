@@ -75,15 +75,6 @@ export function LoginForm() {
       </Field>
       <div role="status" className="font-semibold text-navy empty:hidden">
         {state.error ? <p className="bg-tint p-4">{state.error}</p> : null}
-        {state.isMember ? (
-          <p className="bg-tint p-4">
-            Akun {state.username} benar, tetapi bukan admin. Klasemen, jadwal,
-            dan patungan bisa dilihat tanpa masuk.{" "}
-            <Link href="/" className="inline-block py-2 underline">
-              Buka beranda
-            </Link>
-          </p>
-        ) : null}
       </div>
       <button
         type="submit"
@@ -92,6 +83,15 @@ export function LoginForm() {
       >
         {isPending ? "Memeriksa..." : "Masuk"}
       </button>
+      <p>
+        Pemain yang belum punya akun?{" "}
+        <Link
+          href="/daftar"
+          className="inline-flex min-h-11 items-center font-semibold text-navy underline decoration-2 underline-offset-4 hover:decoration-4"
+        >
+          Daftar akun pemain
+        </Link>
+      </p>
     </form>
   );
 }

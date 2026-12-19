@@ -26,10 +26,11 @@ export async function insertSeries(
   try {
     const { rows } = await db.execute(sql`
       insert into ${seriesInfo} (season_id, play_date, title, start_at, end_at,
-        venue, maps_url, fee_player, fee_keeper, contact_name, contact_whatsapp,
+        venue, venue_address, venue_lat, venue_lng, maps_url, fee_player, fee_keeper, contact_name, contact_whatsapp,
         payment_info, notes, created_by)
       values (${seasonId}, ${input.playDate}, ${input.title}, ${input.startAt},
-        ${input.endAt}, ${input.venue}, ${input.mapsUrl}, ${input.feePlayer},
+        ${input.endAt}, ${input.venue}, ${input.venueAddress},
+        ${input.venuePoint?.lat ?? null}, ${input.venuePoint?.lng ?? null}, ${input.mapsUrl}, ${input.feePlayer},
         ${input.feeKeeper}, ${input.contactName}, ${input.contactWhatsapp},
         ${input.paymentInfo}, ${input.notes}, ${createdBy})
       returning ${seriesColumns}
@@ -52,7 +53,9 @@ export async function updateSeries(
       update ${seriesInfo}
       set play_date = ${input.playDate}, title = ${input.title},
         start_at = ${input.startAt}, end_at = ${input.endAt},
-        venue = ${input.venue}, maps_url = ${input.mapsUrl},
+        venue = ${input.venue}, venue_address = ${input.venueAddress},
+        venue_lat = ${input.venuePoint?.lat ?? null},
+        venue_lng = ${input.venuePoint?.lng ?? null}, maps_url = ${input.mapsUrl},
         fee_player = ${input.feePlayer}, fee_keeper = ${input.feeKeeper},
         contact_name = ${input.contactName},
         contact_whatsapp = ${input.contactWhatsapp},
