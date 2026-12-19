@@ -9,6 +9,7 @@ import {
   createMemberAccount,
   findMemberProfile,
 } from "@/lib/db/mutations/members";
+import { assignTeam, insertPlayer } from "@/lib/db/mutations/players";
 import { insertSeries } from "@/lib/db/mutations/series";
 import { joinSeries } from "@/lib/db/mutations/signups";
 import {
@@ -16,7 +17,10 @@ import {
   rejectSignup,
   unapproveSignup,
 } from "@/lib/db/mutations/waitlist";
+import { queryPlayerDirectory } from "@/lib/db/queries/player-directory";
+import { querySquads } from "@/lib/db/queries/players";
 import { queryLineupCounts, queryWaitlist } from "@/lib/db/queries/waitlist";
+import { parsePlayerForm } from "@/lib/player-form";
 import { accounts, players, seasons, sessions } from "@/lib/db/schema";
 import {
   addAdmin,
@@ -83,15 +87,15 @@ describe("daftar tunggu", () => {
       [ids["Tim Hijau"]]: 1,
     });
 
-    // Disetujui ulang ke cadangan tidak menggandakan baris susunan.
-    await approveSignup(
-      db,
-      { seriesId: series.id, userId, teamId: null },
-      null,
-      FRIDAY,
-    );
-    expect(await queryLineupCounts(db, series.id)).toEqual({ 0: 1 });
-    expect((await queryWaitlist(db, series.id))[0].status).toBe("reserve");
+    // Pemain yang punya tim liga tidak bisa jadi cadangan.
+    expect(
+      await approveSignup(
+        db,
+        { seriesId: series.id, userId, teamId: null },
+        null,
+        FRIDAY,
+      ),
+    ).toEqual({ ok: false, reason: "reserve_has_team" });
 
     expect(await unapproveSignup(db, series.id, userId)).toBe(true);
     expect((await queryWaitlist(db, series.id))[0].status).toBe("waiting");
@@ -101,6 +105,7 @@ describe("daftar tunggu", () => {
   it("akun tanpa pemain dibuatkan pemain baru; tim lain lewat bursa", async () => {
     const { db, ids, series, evan, signUp } = await setup();
     const fresh = await signUp("anto", null);
+    // Cadangan untuk akun tanpa pemain: dibuatkan pemain umum tanpa tim.
     expect(
       await approveSignup(
         db,
@@ -108,7 +113,11 @@ describe("daftar tunggu", () => {
         null,
         FRIDAY,
       ),
-    ).toEqual({ ok: false, reason: "reserve_needs_player" });
+    ).toMatchObject({ ok: true, createdPlayer: true });
+    expect(await queryWaitlist(db, series.id)).toMatchObject([
+      { status: "reserve", currentTeamId: null },
+    ]);
+    expect(await queryLineupCounts(db, series.id)).toEqual({ 0: 1 });
     expect(
       await approveSignup(
         db,
@@ -116,7 +125,7 @@ describe("daftar tunggu", () => {
         null,
         FRIDAY,
       ),
-    ).toMatchObject({ ok: true, createdPlayer: true });
+    ).toMatchObject({ ok: true, createdPlayer: false, transferred: false });
     const profile = await findMemberProfile(db, fresh);
     const [created] = await db
       .select()
@@ -212,5 +221,57 @@ describe("kelola akun", () => {
     expect(
       await db.select().from(players).where(eq(players.id, evan)),
     ).toHaveLength(1);
+  });
+});
+
+describe("pemain umum", () => {
+  it("ditambah tanpa tim, lalu dimasukkan ke tim liga sekali", async () => {
+    const { db, ids } = await setup();
+    const added = await insertPlayer(db, null, {
+      name: "Fadil",
+      jerseyNumber: null,
+      isActive: true,
+    });
+    if (!added.ok) throw new Error("insert");
+    expect(added.player.teamId).toBeNull();
+    expect((await querySquads(db)).map(({ name }) => name)).not.toContain(
+      "Fadil",
+    );
+    expect(
+      (await queryPlayerDirectory(db)).find(({ name }) => name === "Fadil"),
+    ).toMatchObject({ teamId: null });
+
+    expect(await assignTeam(db, added.player.id, ids["Tim Hitam"])).toEqual({
+      ok: true,
+    });
+    expect(await assignTeam(db, added.player.id, ids["Tim Hijau"])).toEqual({
+      ok: false,
+      reason: "has_team",
+    });
+    await db.update(seasons).set({ squadLimit: 1 });
+    const other = await insertPlayer(db, null, {
+      name: "Agil",
+      jerseyNumber: null,
+      isActive: true,
+    });
+    if (!other.ok) throw new Error("insert");
+    expect(await assignTeam(db, other.player.id, ids["Tim Hitam"])).toEqual({
+      ok: false,
+      reason: "squad_full",
+      limit: 1,
+    });
+  });
+
+  it("nama ganda ditolak di seluruh daftar umum", () => {
+    expect(
+      parsePlayerForm(
+        { name: " evan ", jerseyNumber: "", status: "aktif" },
+        [{ name: "Evan" }],
+        "all",
+      ),
+    ).toMatchObject({
+      ok: false,
+      errors: { name: expect.stringContaining("daftar pemain") },
+    });
   });
 });

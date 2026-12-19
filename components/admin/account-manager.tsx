@@ -8,7 +8,7 @@ import { primaryButton, secondaryButton } from "@/components/admin/styles";
 import { useSave } from "@/components/admin/use-save";
 import { sendAdmin, type SaveResult } from "@/lib/admin-api";
 import type { MemberAccount } from "@/lib/db/mutations/accounts";
-import type { ClaimablePlayer } from "@/lib/db/queries/members";
+import { playerOptionLabel, type ClaimablePlayer } from "@/lib/player-option";
 import { formatShortDay } from "@/lib/format";
 import { PASSWORD_MIN } from "@/lib/member-form";
 
@@ -32,7 +32,6 @@ function AccountRow({
   const [playerId, setPlayerId] = useState(String(account.playerId ?? ""));
   const [password, setPassword] = useState("");
   const { isSaving, failure, run, clear } = useSave();
-  const teams = [...new Set(players.map((player) => player.teamName))];
   const isAdmin = account.role === "admin";
 
   function open(next: Panel) {
@@ -141,16 +140,10 @@ function AccountRow({
               className={controlClass}
             >
               <option value="">Tidak tersambung</option>
-              {teams.map((team) => (
-                <optgroup key={team} label={team}>
-                  {players
-                    .filter((player) => player.teamName === team)
-                    .map((player) => (
-                      <option key={player.id} value={player.id}>
-                        {player.name}
-                      </option>
-                    ))}
-                </optgroup>
+              {players.map((player) => (
+                <option key={player.id} value={player.id}>
+                  {playerOptionLabel(player)}
+                </option>
               ))}
             </select>
           </div>

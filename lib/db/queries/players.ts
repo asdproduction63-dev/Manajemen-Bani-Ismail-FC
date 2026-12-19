@@ -37,7 +37,7 @@ export async function queryActivePlayers(db: Executor): Promise<Player[]> {
 
 type SquadRow = {
   id: number;
-  team_id: number;
+  team_id: number | null;
   name: string;
   jersey_number: number | null;
   is_active: boolean;
@@ -55,10 +55,11 @@ export const toSquadPlayer = (row: SquadRow): SquadPlayer => ({
   isActive: Boolean(row.is_active),
 });
 
-/** Semua pemain semua tim, aktif lebih dulu, lalu nomor punggung dan nama. */
+/** Semua pemain yang punya tim liga, aktif lebih dulu, lalu nomor punggung dan nama. */
 export async function querySquads(db: Executor): Promise<SquadPlayer[]> {
   const { rows } = await db.execute(sql`
     select ${squadColumns} from ${players}
+    where ${players.teamId} is not null
     order by ${players.isActive} desc, ${players.jerseyNumber} asc nulls last,
       ${players.name} asc, ${players.id} asc
   `);

@@ -10,7 +10,7 @@ import {
   type ActionState,
 } from "@/app/pemain/actions";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
-import type { ClaimablePlayer } from "@/lib/db/queries/members";
+import { playerOptionLabel, type ClaimablePlayer } from "@/lib/player-option";
 
 const controlClass =
   "min-h-11 w-full rounded-[4px] border-2 border-muted bg-white px-3 py-2 text-base text-ink hover:border-navy aria-invalid:border-navy aria-invalid:bg-tint";
@@ -164,7 +164,6 @@ export function ClaimForm({
   current: number | null;
 }) {
   const [state, action, saving] = useActionState(pilihPemain, {});
-  const teams = [...new Set(players.map((player) => player.teamName))];
   return (
     <form action={action} className="mt-3">
       <label htmlFor="nama-pemain" className="mb-1 block font-semibold">
@@ -177,16 +176,10 @@ export function ClaimForm({
         className={controlClass}
       >
         <option value="">Belum ada di daftar</option>
-        {teams.map((team) => (
-          <optgroup key={team} label={team}>
-            {players
-              .filter((player) => player.teamName === team)
-              .map((player) => (
-                <option key={player.id} value={player.id}>
-                  {player.name}
-                </option>
-              ))}
-          </optgroup>
+        {players.map((player) => (
+          <option key={player.id} value={player.id}>
+            {playerOptionLabel(player)}
+          </option>
         ))}
       </select>
       <button

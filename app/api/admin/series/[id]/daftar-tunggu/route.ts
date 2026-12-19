@@ -59,10 +59,10 @@ export async function POST(request: Request, { params }: Context) {
               return gone();
             case "team_not_found":
               return fail(404, "Tim tidak ditemukan.");
-            case "reserve_needs_player":
+            case "reserve_has_team":
               return fail(
                 422,
-                "Akun ini belum tersambung ke pemain, jadi masukkan ke tim dulu.",
+                "Pemain ini sudah punya tim liga, jadi masukkan ke timnya, bukan cadangan.",
               );
             case "window_closed":
               return fail(

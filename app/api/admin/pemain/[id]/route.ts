@@ -9,7 +9,7 @@ import {
 import { SERIES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { deletePlayer, updatePlayer } from "@/lib/db/mutations/players";
-import { querySquads } from "@/lib/db/queries/players";
+import { findPlayerTeam } from "@/lib/db/queries/player-directory";
 import { parseId } from "@/lib/id";
 
 /** PUT /api/admin/pemain/<id> → ganti nama, nomor punggung, atau status pemain. */
@@ -21,9 +21,9 @@ export async function PUT(
     const id = parseId((await params).id);
     if (!id) return playerNotFound();
     const db = getDb();
-    const player = (await querySquads(db)).find((item) => item.id === id);
-    if (!player) return playerNotFound();
-    const body = await readPlayerBody(request, db, player.teamId, id);
+    const teamId = await findPlayerTeam(db, id);
+    if (teamId === undefined) return playerNotFound();
+    const body = await readPlayerBody(request, db, teamId, id);
     if ("response" in body) return body.response;
     return playerResponse(await updatePlayer(db, id, body.data));
   });

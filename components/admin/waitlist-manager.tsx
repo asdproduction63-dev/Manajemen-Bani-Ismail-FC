@@ -19,7 +19,7 @@ const selectClass =
 function who(entry: WaitlistEntry, teams: Map<number, Team>) {
   if (entry.playerName === null) return "Belum tersambung ke pemain";
   const team = entry.currentTeamId ? teams.get(entry.currentTeamId) : null;
-  return `Pemain ${entry.playerName}${team ? `, ${team.name}` : ""}`;
+  return `Pemain ${entry.playerName}, ${team ? team.name : "belum masuk tim liga"}`;
 }
 
 function WaitingRow({
@@ -77,7 +77,7 @@ function WaitingRow({
                 {team.name} ({counts[team.id] ?? 0} di susunan)
               </option>
             ))}
-            {entry.playerId !== null ? (
+            {entry.currentTeamId === null ? (
               <option value="cadangan">
                 Cadangan ({counts[0] ?? 0} di susunan)
               </option>
@@ -147,9 +147,10 @@ function WaitingRow({
           )}
         </div>
       </div>
-      {entry.playerId === null && choice && choice !== "cadangan" ? (
+      {entry.playerId === null && choice ? (
         <p className="mt-2 text-sm text-muted">
-          Akun ini dibuatkan pemain baru bernama {entry.accountName} di tim itu.
+          Akun ini belum tersambung ke pemain, jadi dibuatkan pemain baru
+          bernama {entry.accountName} di daftar pemain.
         </p>
       ) : null}
       {moving ? (

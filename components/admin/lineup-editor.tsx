@@ -52,6 +52,14 @@ export function LineupEditor({
       .join("\n"),
   );
   const { isSaving, failure, run } = useSave();
+  // Pemain di susunan yang tidak punya tim liga, jadi tidak tampil di kolom tim.
+  const squadIds = new Set(players.map((player) => player.id));
+  const generalPicks = series.lineup.filter(
+    (entry) =>
+      entry.playerId !== null &&
+      !squadIds.has(entry.playerId) &&
+      picks.has(entry.playerId),
+  );
 
   function update(playerId: number, next: Pick | null) {
     setPicks((current) => {
@@ -198,6 +206,35 @@ export function LineupEditor({
           );
         })}
       </div>
+
+      {generalPicks.length > 0 ? (
+        <fieldset className="mt-8 max-w-xl">
+          <legend className="font-semibold">
+            Pemain umum sebagai cadangan ({generalPicks.length})
+          </legend>
+          <p className="text-sm text-muted">
+            Disetujui dari Daftar tunggu dan belum punya tim liga.
+          </p>
+          <ul className="mt-2">
+            {generalPicks.map((entry) => (
+              <li
+                key={entry.playerId}
+                className="flex items-center justify-between gap-3 border-b border-line py-2"
+              >
+                <span className="break-words">{entry.name}</span>
+                <button
+                  type="button"
+                  onClick={() => update(entry.playerId!, null)}
+                  aria-label={`Keluarkan ${entry.name} dari susunan`}
+                  className={secondaryButton}
+                >
+                  Keluarkan
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      ) : null}
 
       <div className="mt-8 max-w-xl">
         <label

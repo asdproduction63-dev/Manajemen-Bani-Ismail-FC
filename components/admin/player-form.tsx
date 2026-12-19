@@ -19,7 +19,8 @@ export function PlayerForm({
   onSave,
   onCancel,
 }: {
-  team: Team;
+  /** Kosong untuk pemain umum tanpa tim liga. */
+  team: Team | null;
   /** null untuk pemain baru. */
   player: SquadPlayer | null;
   teammates: SquadPlayer[];
@@ -29,7 +30,8 @@ export function PlayerForm({
   const initial = toPlayerFormValues(player);
   const { errors, formProps, actionProps } = useAdminForm({
     initial,
-    parse: (values) => parsePlayerForm(values, teammates),
+    parse: (values) =>
+      parsePlayerForm(values, teammates, team ? "team" : "all"),
     onSave,
     onCancel,
   });
@@ -41,7 +43,11 @@ export function PlayerForm({
       className="border-y-2 border-navy py-6"
     >
       <h3 id="judul-form-pemain" className="mb-5 title-section">
-        {player ? `Ubah ${player.name}` : `Pemain baru ${team.shortName}`}
+        {player
+          ? `Ubah ${player.name}`
+          : team
+            ? `Pemain baru ${team.shortName}`
+            : "Pemain baru"}
       </h3>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_8rem_minmax(0,1fr)]">
         <Field name="name" label="Nama pemain" error={errors.name}>

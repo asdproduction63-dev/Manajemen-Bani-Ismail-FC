@@ -8,31 +8,111 @@ import { PlayerForm } from "@/components/admin/player-form";
 import { SaveError } from "@/components/admin/save-error";
 import { primaryButton, secondaryButton } from "@/components/admin/styles";
 import { useSave, useServerData } from "@/components/admin/use-save";
-import { TeamLabel } from "@/components/team-label";
 import { sendAdmin, type SaveResult } from "@/lib/admin-api";
 import type { DirectoryPlayer } from "@/lib/db/queries/player-directory";
 import type { PlayerFormValues } from "@/lib/player-form";
-import type { SquadPlayer, Team } from "@/lib/types";
+import type { GeneralPlayer } from "@/lib/db/mutations/players";
+import type { Team } from "@/lib/types";
 
 const controlClass =
   "min-h-11 w-full rounded-[4px] border-2 border-muted bg-white px-3 py-2 text-base text-ink hover:border-navy";
 
+type Status = "semua" | "aktif" | "nonaktif";
+
+function AssignTeam({
+  player,
+  teams,
+  onDone,
+  onCancel,
+}: {
+  player: DirectoryPlayer;
+  teams: Team[];
+  onDone: (teamId: number) => void;
+  onCancel: () => void;
+}) {
+  const baseId = useId();
+  const [teamId, setTeamId] = useState("");
+  const { isSaving, failure, run } = useSave();
+  return (
+    <form
+      className="mt-3 flex flex-col gap-3 bg-tint p-4 sm:flex-row sm:items-end"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(async () => {
+          const result = await sendAdmin("PUT", `pemain/${player.id}/tim`, {
+            teamId,
+          });
+          if (!result.ok) return result.failure;
+          onDone(Number(teamId));
+          return null;
+        });
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !isSaving) onCancel();
+      }}
+    >
+      <div className="sm:w-64">
+        <label htmlFor={`${baseId}-tim`} className="mb-1 block font-semibold">
+          Tim liga untuk {player.name}
+        </label>
+        <select
+          id={`${baseId}-tim`}
+          autoFocus
+          value={teamId}
+          onChange={(event) => setTeamId(event.target.value)}
+          className={controlClass}
+        >
+          <option value="">Pilih tim</option>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id}>
+              {team.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="submit"
+          disabled={isSaving || !teamId}
+          className={`${primaryButton} disabled:cursor-not-allowed`}
+        >
+          {isSaving ? "Menyimpan..." : "Masukkan"}
+        </button>
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={onCancel}
+          className={secondaryButton}
+        >
+          Batal
+        </button>
+      </div>
+      <SaveError failure={failure} />
+    </form>
+  );
+}
+
 function Row({
   player,
   team,
+  teams,
   isConfirming,
   onAskDelete,
   onCancelDelete,
   onDelete,
+  onAssigned,
 }: {
   player: DirectoryPlayer;
   team: Team | undefined;
+  teams: Team[];
   isConfirming: boolean;
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => Promise<SaveResult>;
+  onAssigned: (teamId: number) => void;
 }) {
   const { isSaving, failure, run } = useSave();
+  const [assigning, setAssigning] = useState(false);
   const facts = [
     player.isActive ? "Aktif" : "Nonaktif",
     player.position,
@@ -40,58 +120,82 @@ function Row({
       ? `${player.goals} gol, ${player.assists} assist`
       : null,
     player.hasAccount ? "Punya akun" : null,
+    team ? `Tim liga: ${team.name}` : null,
   ].filter(Boolean);
   return (
-    <li className="flex flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-      <div className="min-w-0">
-        <p className="font-semibold break-words">{player.name}</p>
-        <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
-          {team ? <TeamLabel team={team} /> : null}
-          <span>{facts.join(", ")}</span>
+    <li className="border-b border-line py-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="font-semibold break-words">{player.name}</p>
+          <p className="text-sm text-muted">{facts.join(", ")}</p>
         </div>
+        {isConfirming ? (
+          <div
+            role="group"
+            aria-label={`Hapus ${player.name}?`}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !isSaving) onCancelDelete();
+            }}
+            className="flex flex-wrap items-center gap-3 sm:max-w-md"
+          >
+            <span className="w-full font-semibold sm:w-auto">
+              Hapus {player.name} selamanya?
+            </span>
+            <button
+              type="button"
+              autoFocus
+              disabled={isSaving}
+              onClick={onCancelDelete}
+              className={secondaryButton}
+            >
+              Tidak
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => run(onDelete)}
+              className={primaryButton}
+            >
+              {isSaving ? "Menghapus..." : "Ya, hapus"}
+            </button>
+            <SaveError failure={failure} />
+          </div>
+        ) : (
+          <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-auto">
+            {team || teams.length === 0 ? null : (
+              <button
+                type="button"
+                aria-expanded={assigning}
+                onClick={() => setAssigning((open) => !open)}
+                aria-label={`Masukkan ${player.name} ke tim liga`}
+                className={secondaryButton}
+              >
+                Masukkan ke tim liga
+              </button>
+            )}
+            <button
+              type="button"
+              id={`hapus-pemain-${player.id}`}
+              onClick={onAskDelete}
+              aria-label={`Hapus ${player.name}`}
+              className={secondaryButton}
+            >
+              Hapus
+            </button>
+          </div>
+        )}
       </div>
-      {isConfirming ? (
-        <div
-          role="group"
-          aria-label={`Hapus ${player.name}?`}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && !isSaving) onCancelDelete();
+      {assigning && !team ? (
+        <AssignTeam
+          player={player}
+          teams={teams}
+          onCancel={() => setAssigning(false)}
+          onDone={(teamId) => {
+            setAssigning(false);
+            onAssigned(teamId);
           }}
-          className="flex flex-wrap items-center gap-3 sm:max-w-md"
-        >
-          <span className="w-full font-semibold sm:w-auto">
-            Hapus {player.name} selamanya?
-          </span>
-          <button
-            type="button"
-            autoFocus
-            disabled={isSaving}
-            onClick={onCancelDelete}
-            className={secondaryButton}
-          >
-            Tidak
-          </button>
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => run(onDelete)}
-            className={primaryButton}
-          >
-            {isSaving ? "Menghapus..." : "Ya, hapus"}
-          </button>
-          <SaveError failure={failure} />
-        </div>
-      ) : (
-        <button
-          type="button"
-          id={`hapus-pemain-${player.id}`}
-          onClick={onAskDelete}
-          aria-label={`Hapus ${player.name}`}
-          className={`${secondaryButton} shrink-0 self-start sm:self-auto`}
-        >
-          Hapus
-        </button>
-      )}
+        />
+      ) : null}
     </li>
   );
 }
@@ -100,6 +204,7 @@ export function PlayerDirectory({
   teams,
   initialPlayers,
 }: {
+  /** Tim liga, hanya untuk keterangan dan memasukkan pemain umum ke tim. */
   teams: Team[];
   initialPlayers: DirectoryPlayer[];
 }) {
@@ -110,8 +215,7 @@ export function PlayerDirectory({
     refresh,
   } = useServerData(initialPlayers);
   const [adding, setAdding] = useState(false);
-  const [addTeamId, setAddTeamId] = useState(teams[0]?.id ?? 0);
-  const [teamFilter, setTeamFilter] = useState(0);
+  const [status, setStatus] = useState<Status>("semua");
   const [search, setSearch] = useState("");
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -121,10 +225,10 @@ export function PlayerDirectory({
   const term = search.trim().toLowerCase();
   const shown = players.filter(
     (player) =>
-      (!teamFilter || player.teamId === teamFilter) &&
+      (status === "semua" || player.isActive === (status === "aktif")) &&
       (!term || player.name.toLowerCase().includes(term)),
   );
-  const addTeam = teamById.get(addTeamId);
+  const active = players.filter((player) => player.isActive).length;
 
   function finish(text: string) {
     setAdding(false);
@@ -134,9 +238,9 @@ export function PlayerDirectory({
   }
 
   async function add(values: PlayerFormValues): Promise<SaveResult> {
-    const result = await sendAdmin<{ player: SquadPlayer }>(
+    const result = await sendAdmin<{ player: GeneralPlayer }>(
       "POST",
-      `pemain?tim=${addTeamId}`,
+      "pemain",
       values,
     );
     if (!result.ok) return result.failure;
@@ -146,7 +250,7 @@ export function PlayerDirectory({
         ...current,
         {
           id: player.id,
-          teamId: player.teamId,
+          teamId: null,
           name: player.name,
           position: null,
           isActive: player.isActive,
@@ -157,7 +261,7 @@ export function PlayerDirectory({
       ].sort((a, b) => a.name.localeCompare(b.name, "id")),
     );
     refresh();
-    finish(`${player.name} ditambahkan ke ${addTeam?.name ?? "tim"}.`);
+    finish(`${player.name} ditambahkan ke daftar pemain.`);
     return null;
   }
 
@@ -188,49 +292,27 @@ export function PlayerDirectory({
         message={message}
       >
         <p className="mt-2 max-w-prose text-lg text-muted">
-          {players.length} pemain dari {teams.length} tim. Pemain dengan gol,
-          assist, atau tagihan tidak bisa dihapus; nonaktifkan lewat menu Tim.
+          Daftar umum untuk futsal dan mini soccer: {players.length} pemain,{" "}
+          {active} aktif. Pemain baru tidak perlu punya tim; masukkan ke tim
+          liga hanya kalau ia ikut liga.
         </p>
       </ManagerHeader>
 
       {adding ? (
         <div className="mb-8">
-          <label
-            htmlFor={`${baseId}-tim-baru`}
-            className="mb-1 block font-semibold"
-          >
-            Tim pemain baru
-          </label>
-          <select
-            id={`${baseId}-tim-baru`}
-            value={addTeamId}
-            onChange={(event) => setAddTeamId(Number(event.target.value))}
-            className={`${controlClass} mb-4 max-w-xs`}
-          >
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
-          {addTeam ? (
-            <PlayerForm
-              key={addTeam.id}
-              team={addTeam}
-              player={null}
-              teammates={players
-                .filter((player) => player.teamId === addTeam.id)
-                .map((player) => ({
-                  id: player.id,
-                  teamId: player.teamId,
-                  name: player.name,
-                  jerseyNumber: null,
-                  isActive: player.isActive,
-                }))}
-              onSave={add}
-              onCancel={() => finish("")}
-            />
-          ) : null}
+          <PlayerForm
+            team={null}
+            player={null}
+            teammates={players.map((player) => ({
+              id: player.id,
+              teamId: player.teamId ?? 0,
+              name: player.name,
+              jerseyNumber: null,
+              isActive: player.isActive,
+            }))}
+            onSave={add}
+            onCancel={() => finish("")}
+          />
         </div>
       ) : null}
 
@@ -251,21 +333,21 @@ export function PlayerDirectory({
           />
         </div>
         <div>
-          <label htmlFor={`${baseId}-tim`} className="mb-1 block font-semibold">
-            Tim
+          <label
+            htmlFor={`${baseId}-status`}
+            className="mb-1 block font-semibold"
+          >
+            Status
           </label>
           <select
-            id={`${baseId}-tim`}
-            value={teamFilter}
-            onChange={(event) => setTeamFilter(Number(event.target.value))}
+            id={`${baseId}-status`}
+            value={status}
+            onChange={(event) => setStatus(event.target.value as Status)}
             className={controlClass}
           >
-            <option value={0}>Semua tim</option>
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
+            <option value="semua">Semua pemain</option>
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
           </select>
         </div>
       </div>
@@ -279,7 +361,10 @@ export function PlayerDirectory({
             <Row
               key={player.id}
               player={player}
-              team={teamById.get(player.teamId)}
+              team={
+                player.teamId === null ? undefined : teamById.get(player.teamId)
+              }
+              teams={teams}
               isConfirming={confirmingId === player.id}
               onAskDelete={() => {
                 setMessage("");
@@ -290,14 +375,32 @@ export function PlayerDirectory({
                 document.getElementById(`hapus-pemain-${player.id}`)?.focus();
               }}
               onDelete={() => remove(player)}
+              onAssigned={(teamId) => {
+                setPlayers((current) =>
+                  current.map((item) =>
+                    item.id === player.id ? { ...item, teamId } : item,
+                  ),
+                );
+                refresh();
+                setMessage(
+                  `${player.name} masuk ${teamById.get(teamId)?.name ?? "tim liga"}.`,
+                );
+                headingRef.current?.focus();
+              }}
             />
           ))}
         </ul>
       ) : (
         <div className="border-b border-line py-6">
-          <p className="font-semibold">Tidak ada pemain yang cocok.</p>
+          <p className="font-semibold">
+            {players.length === 0
+              ? "Belum ada pemain."
+              : "Tidak ada pemain yang cocok."}
+          </p>
           <p className="mt-1 text-muted">
-            Ubah pencarian atau pilih Semua tim.
+            {players.length === 0
+              ? "Tekan Tambah pemain untuk mengisi daftar."
+              : "Ubah pencarian atau pilih Semua pemain."}
           </p>
         </div>
       )}

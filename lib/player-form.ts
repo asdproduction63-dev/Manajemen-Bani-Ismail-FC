@@ -26,10 +26,14 @@ export const toPlayerFormValues = (
 
 const normalize = (text: string) => text.trim().replace(/\s+/g, " ");
 
-/** `teammates` adalah pemain lain di tim yang sama, untuk menolak nama ganda. */
+/**
+ * `teammates` adalah pemain lain di tim yang sama (atau semua pemain untuk
+ * pemain umum tanpa tim), untuk menolak nama ganda.
+ */
 export function parsePlayerForm(
   values: PlayerFormValues,
   teammates: Pick<SquadPlayer, "name">[],
+  scope: "team" | "all" = "team",
 ): { ok: true; data: PlayerInput } | { ok: false; errors: PlayerFormErrors } {
   const errors: PlayerFormErrors = {};
   const name = normalize(values.name);
@@ -41,7 +45,10 @@ export function parsePlayerForm(
   else if (
     teammates.some((player) => player.name.toLowerCase() === name.toLowerCase())
   )
-    errors.name = "Nama ini sudah ada di tim ini.";
+    errors.name =
+      scope === "team"
+        ? "Nama ini sudah ada di tim ini."
+        : "Nama ini sudah ada di daftar pemain. Tambahkan pembeda, misalnya inisial.";
 
   if (jersey && (!/^\d+$/.test(jersey) || Number(jersey) > JERSEY_MAX))
     errors.jerseyNumber = `Nomor punggung berupa angka 0 sampai ${JERSEY_MAX}.`;

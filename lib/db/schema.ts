@@ -246,9 +246,10 @@ export const players = pgTable(
   "players",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    teamId: integer("team_id")
-      .notNull()
-      .references(() => teams.id, { onDelete: "restrict" }),
+    // Kosong untuk pemain umum (futsal, mini soccer) yang belum masuk tim liga.
+    teamId: integer("team_id").references(() => teams.id, {
+      onDelete: "restrict",
+    }),
     name: varchar("name", { length: 80 }).notNull(),
     position: varchar("position", { length: 40 }),
     jerseyNumber: integer("jersey_number"),

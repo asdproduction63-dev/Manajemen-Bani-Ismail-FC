@@ -6,7 +6,7 @@ import { useActionState } from "react";
 import { daftar, type SignUpState } from "@/app/daftar/actions";
 import { Field } from "@/components/admin/field";
 import { primaryButton } from "@/components/admin/styles";
-import type { ClaimablePlayer } from "@/lib/db/queries/members";
+import { playerOptionLabel, type ClaimablePlayer } from "@/lib/player-option";
 import { PASSWORD_MIN } from "@/lib/member-form";
 
 export function SignUpForm({ players }: { players: ClaimablePlayer[] }) {
@@ -14,7 +14,6 @@ export function SignUpForm({ players }: { players: ClaimablePlayer[] }) {
     daftar,
     { values: { name: "", username: "", playerId: "" } },
   );
-  const teams = [...new Set(players.map((player) => player.teamName))];
 
   return (
     <form action={action} noValidate className="mt-8 space-y-5">
@@ -30,16 +29,10 @@ export function SignUpForm({ players }: { players: ClaimablePlayer[] }) {
             defaultValue={state.values.playerId}
             key={state.values.playerId}
           >
-            {teams.map((team) => (
-              <optgroup key={team} label={team}>
-                {players
-                  .filter((player) => player.teamName === team)
-                  .map((player) => (
-                    <option key={player.id} value={player.id}>
-                      {player.name}
-                    </option>
-                  ))}
-              </optgroup>
+            {players.map((player) => (
+              <option key={player.id} value={player.id}>
+                {playerOptionLabel(player)}
+              </option>
             ))}
             <option value="">Nama saya belum ada di daftar</option>
           </select>

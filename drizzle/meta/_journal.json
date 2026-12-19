@@ -64,6 +64,13 @@
       "when": 1797661327973,
       "tag": "0008_akun_pemain",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797668354849,
+      "tag": "0009_pemain_umum",
+      "breakpoints": true
     }
   ]
 }

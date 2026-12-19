@@ -39,7 +39,9 @@ export async function transferPlayer(
         sql`select ${players.teamId} as team_id, ${players.isActive} as is_active
             from ${players} where ${players.id} = ${input.playerId} for update`,
       );
-      if (!player)
+      // Pemain tanpa tim liga tidak pindah lewat bursa; ia dimasukkan ke tim
+      // lewat daftar pemain atau daftar tunggu.
+      if (!player || player.team_id === null)
         throw new Rejected({ ok: false, reason: "player_not_found" });
       // Kunci tim tujuan supaya dua transfer bersamaan tidak sama-sama lolos batas.
       const team = await one(

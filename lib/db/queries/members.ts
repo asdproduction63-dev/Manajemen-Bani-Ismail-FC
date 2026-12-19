@@ -3,7 +3,9 @@ import { sql } from "drizzle-orm";
 import type { Executor } from "@/lib/db/queries/executor";
 import { players, teams, users } from "@/lib/db/schema";
 
-export type ClaimablePlayer = { id: number; name: string; teamName: string };
+import type { ClaimablePlayer } from "@/lib/player-option";
+
+export type { ClaimablePlayer };
 
 /** Pemain yang belum diakui akun lain (atau diakui `userId` sendiri), urut tim lalu nama. */
 export async function queryClaimablePlayers(
@@ -12,14 +14,14 @@ export async function queryClaimablePlayers(
 ): Promise<ClaimablePlayer[]> {
   const { rows } = await db.execute(sql`
     select p.id, p.name, t.name as team_name
-    from ${players} p join ${teams} t on t.id = p.team_id
+    from ${players} p left join ${teams} t on t.id = p.team_id
     where not exists (
       select 1 from ${users} u
       where u.player_id = p.id ${userId ? sql`and u.id <> ${userId}` : sql``}
     )
-    order by t.name, p.name
+    order by lower(p.name), p.id
   `);
-  return (rows as { id: number; name: string; team_name: string }[]).map(
+  return (rows as { id: number; name: string; team_name: string | null }[]).map(
     (row) => ({ id: Number(row.id), name: row.name, teamName: row.team_name }),
   );
 }
@@ -31,14 +33,14 @@ export async function queryPlayerOwners(
   const { rows } = await db.execute(sql`
     select p.id, p.name, t.name as team_name,
       (select u.id from ${users} u where u.player_id = p.id) as owner_id
-    from ${players} p join ${teams} t on t.id = p.team_id
-    order by t.name, p.name
+    from ${players} p left join ${teams} t on t.id = p.team_id
+    order by lower(p.name), p.id
   `);
   return (
     rows as {
       id: number;
       name: string;
-      team_name: string;
+      team_name: string | null;
       owner_id: string | null;
     }[]
   ).map((row) => ({

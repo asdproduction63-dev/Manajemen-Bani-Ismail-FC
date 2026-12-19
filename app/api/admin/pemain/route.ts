@@ -16,11 +16,16 @@ export async function GET() {
   );
 }
 
-/** POST /api/admin/pemain?tim=<id> → tambah pemain ke tim itu. */
+/**
+ * POST /api/admin/pemain?tim=<id> → tambah pemain ke tim itu.
+ * Tanpa `tim` → pemain umum (futsal, mini soccer) yang belum masuk tim liga.
+ */
 export async function POST(request: Request) {
   return withAdmin("POST /api/admin/pemain", async () => {
-    const teamId = parseId(new URL(request.url).searchParams.get("tim") ?? "");
-    if (!teamId) return teamNotFound();
+    const raw = new URL(request.url).searchParams.get("tim");
+    const general = raw === null || raw === "";
+    const teamId = general ? null : parseId(raw);
+    if (!general && teamId === null) return teamNotFound();
     const db = getDb();
     const body = await readPlayerBody(request, db, teamId, null);
     if ("response" in body) return body.response;

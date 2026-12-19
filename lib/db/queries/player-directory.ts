@@ -5,7 +5,8 @@ import { players, users } from "@/lib/db/schema";
 
 export type DirectoryPlayer = {
   id: number;
-  teamId: number;
+  /** Tim liga saat ini; kosong untuk pemain umum. */
+  teamId: number | null;
   name: string;
   position: string | null;
   isActive: boolean;
@@ -29,7 +30,7 @@ export async function queryPlayerDirectory(
   return (
     rows as {
       id: number;
-      team_id: number;
+      team_id: number | null;
       name: string;
       position: string | null;
       is_active: boolean;
@@ -39,12 +40,36 @@ export async function queryPlayerDirectory(
     }[]
   ).map((row) => ({
     id: Number(row.id),
-    teamId: Number(row.team_id),
+    teamId: row.team_id === null ? null : Number(row.team_id),
     name: row.name,
     position: row.position,
     isActive: Boolean(row.is_active),
     goals: Number(row.goals),
     assists: Number(row.assists),
     hasAccount: Boolean(row.has_account),
+  }));
+}
+
+/** Tim liga satu pemain: undefined bila pemainnya tidak ada, null bila tanpa tim. */
+export async function findPlayerTeam(
+  db: Executor,
+  id: number,
+): Promise<number | null | undefined> {
+  const { rows } = await db.execute(
+    sql`select team_id from ${players} where id = ${id}`,
+  );
+  const row = rows[0] as { team_id: number | null } | undefined;
+  if (!row) return undefined;
+  return row.team_id === null ? null : Number(row.team_id);
+}
+
+/** Nama semua pemain, untuk menolak nama ganda di daftar umum. */
+export async function queryPlayerNames(
+  db: Executor,
+): Promise<{ id: number; name: string }[]> {
+  const { rows } = await db.execute(sql`select id, name from ${players}`);
+  return (rows as { id: number; name: string }[]).map((row) => ({
+    id: Number(row.id),
+    name: row.name,
   }));
 }

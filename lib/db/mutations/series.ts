@@ -100,7 +100,8 @@ export async function replaceLineup(
     if (found.rows.length === 0)
       return { ok: false as const, reason: "series_not_found" as const };
 
-    const teamOf = new Map<number, number>();
+    // Pemain tanpa tim liga masuk susunan sebagai cadangan (tim kosong).
+    const teamOf = new Map<number, number | null>();
     if (input.players.length > 0) {
       const { rows } = await tx.execute(sql`
         select ${players.id} as id, ${players.teamId} as team_id from ${players}
@@ -109,16 +110,19 @@ export async function replaceLineup(
           sql`, `,
         )})
       `);
-      for (const row of rows as { id: number; team_id: number }[])
-        teamOf.set(Number(row.id), Number(row.team_id));
+      for (const row of rows as { id: number; team_id: number | null }[])
+        teamOf.set(
+          Number(row.id),
+          row.team_id === null ? null : Number(row.team_id),
+        );
       if (teamOf.size !== input.players.length)
         return { ok: false as const, reason: "player_not_found" as const };
     }
 
     const leaders = new Set<number>();
     for (const entry of input.players) {
-      if (entry.role === "player") continue;
-      const teamId = teamOf.get(entry.playerId)!;
+      const teamId = teamOf.get(entry.playerId);
+      if (entry.role === "player" || teamId == null) continue;
       if (leaders.has(teamId))
         return { ok: false as const, reason: "two_captains" as const, teamId };
       leaders.add(teamId);
@@ -130,7 +134,7 @@ export async function replaceLineup(
     for (const entry of input.players) {
       await tx.execute(sql`
         insert into ${seriesLineup} (series_id, team_id, player_id, role, is_keeper)
-        values (${seriesId}, ${teamOf.get(entry.playerId)!}, ${entry.playerId},
+        values (${seriesId}, ${teamOf.get(entry.playerId) ?? null}, ${entry.playerId},
           ${entry.role}, ${entry.isKeeper})
       `);
     }
