@@ -6,7 +6,10 @@ import { PageHero } from "@/components/page-hero";
 
 import { MatchDays } from "@/components/match-days";
 import { FixtureFilters } from "@/components/jadwal/fixture-filters";
+import { SeriesInfoSection } from "@/components/series-info";
 import { getFixtures } from "@/lib/data/fixtures";
+import { getNextSeries } from "@/lib/data/series";
+import { todayInJakarta } from "@/lib/format";
 import {
   DEFAULT_FIXTURE_FILTER,
   emptyFixtureMessage,
@@ -105,11 +108,31 @@ async function FixturesContent({
   );
 }
 
+async function SeriesContent() {
+  await connection();
+  const board = await getNextSeries(todayInJakarta());
+  return board ? (
+    <div className="mb-10">
+      <SeriesInfoSection board={board} />
+    </div>
+  ) : null;
+}
+
 export default function FixturesPage({ searchParams }: PageProps<"/jadwal">) {
   return (
     <>
       <PageHero title="Jadwal" />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        <Suspense
+          fallback={
+            <div role="status" className="mb-10">
+              <p className="sr-only">Memuat info series</p>
+              <div aria-hidden="true" className="h-40 bone" />
+            </div>
+          }
+        >
+          <SeriesContent />
+        </Suspense>
         <Suspense
           fallback={
             <div role="status" className="mt-9">

@@ -8,6 +8,7 @@ import { LogoutButton } from "@/components/admin/logout-button";
 
 const ITEMS = [
   { href: "/admin/pertandingan", label: "Pertandingan" },
+  { href: "/admin/series", label: "Series" },
   { href: "/admin/tim", label: "Tim" },
   { href: "/admin/transfer", label: "Transfer" },
   { href: "/admin/patungan", label: "Patungan" },

@@ -50,6 +50,13 @@
       "when": 1797605757011,
       "tag": "0006_bursa_transfer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797658631415,
+      "tag": "0007_info_series",
+      "breakpoints": true
     }
   ]
 }

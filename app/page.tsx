@@ -6,8 +6,11 @@ import { FixtureList } from "@/components/fixture-list";
 import { HomeSkeleton } from "@/components/beranda/home-skeleton";
 import { InstallApp } from "@/components/beranda/install-app";
 import { ResultList } from "@/components/result-list";
+import { SeriesTeaser } from "@/components/series-info";
 import { StandingsTable } from "@/components/standings-table";
 import { getHomeData } from "@/lib/data/home";
+import { getNextSeries } from "@/lib/data/series";
+import { todayInJakarta } from "@/lib/format";
 import { SITE_NAME } from "@/lib/site";
 
 const sectionTitle = "mb-4 title-section";
@@ -15,7 +18,10 @@ const sectionTitle = "mb-4 title-section";
 async function HomeContent() {
   // Data dibaca saat permintaan masuk, bukan saat build.
   await connection();
-  const data = await getHomeData();
+  const [data, series] = await Promise.all([
+    getHomeData(),
+    getNextSeries(todayInJakarta()),
+  ]);
 
   if (!data) {
     return (
@@ -39,6 +45,7 @@ async function HomeContent() {
     <>
       <FeaturedMatch match={featured} seasonName={seasonName} />
       <InstallApp />
+      {series ? <SeriesTeaser board={series} /> : null}
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-14">
         <section id="klasemen" aria-labelledby="judul-klasemen">

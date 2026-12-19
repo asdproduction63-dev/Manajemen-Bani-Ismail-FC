@@ -456,6 +456,94 @@ export const agendaItems = pgTable(
   ],
 );
 
+/**
+ * Info satu hari main (series): jam sewa lapangan, lokasi, HTM, kontak, cara
+ * bayar, dan catatan panitia. Laganya tetap di tabel matches.
+ */
+export const seriesInfo = pgTable(
+  "series_info",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    seasonId: integer("season_id").references(() => seasons.id, {
+      onDelete: "set null",
+    }),
+    /** Tanggal main di WIB; satu info per tanggal. */
+    playDate: date("play_date").notNull().unique(),
+    title: varchar("title", { length: 60 }).notNull(),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    endAt: timestamp("end_at", { withTimezone: true }),
+    venue: varchar("venue", { length: 120 }),
+    mapsUrl: text("maps_url"),
+    feePlayer: integer("fee_player"),
+    feeKeeper: integer("fee_keeper"),
+    contactName: varchar("contact_name", { length: 80 }),
+    /** Nomor WhatsApp berformat internasional tanpa tanda +, mis. 628... */
+    contactWhatsapp: varchar("contact_whatsapp", { length: 20 }),
+    paymentInfo: text("payment_info"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    check(
+      "series_info_end_after_start",
+      sql`${table.endAt} is null or ${table.endAt} > ${table.startAt}`,
+    ),
+    check(
+      "series_info_fees_not_negative",
+      sql`coalesce(${table.feePlayer}, 0) >= 0 and coalesce(${table.feeKeeper}, 0) >= 0`,
+    ),
+  ],
+);
+
+export const lineupRole = pgEnum("lineup_role", [
+  "player",
+  "captain",
+  "acting_captain",
+]);
+
+/**
+ * Susunan pemain satu series. team_id kosong berarti cadangan seluruh tim.
+ * Pemain yang belum terdaftar ditulis sebagai guest_name.
+ */
+export const seriesLineup = pgTable(
+  "series_lineup",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    seriesId: integer("series_id")
+      .notNull()
+      .references(() => seriesInfo.id, { onDelete: "cascade" }),
+    teamId: integer("team_id").references(() => teams.id, {
+      onDelete: "restrict",
+    }),
+    playerId: integer("player_id").references(() => players.id, {
+      onDelete: "cascade",
+    }),
+    guestName: varchar("guest_name", { length: 80 }),
+    role: lineupRole("role").notNull().default("player"),
+    isKeeper: boolean("is_keeper").notNull().default(false),
+  },
+  (table) => [
+    index("series_lineup_series_idx").on(table.seriesId),
+    unique("series_lineup_series_player_unique").on(
+      table.seriesId,
+      table.playerId,
+    ),
+    check(
+      "series_lineup_one_person",
+      sql`num_nonnulls(${table.playerId}, ${table.guestName}) = 1`,
+    ),
+  ],
+);
+
 export type SeasonRow = typeof seasons.$inferSelect;
 export type TeamRow = typeof teams.$inferSelect;
 export type MatchRow = typeof matches.$inferSelect;
