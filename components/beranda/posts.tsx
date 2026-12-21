@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { formatDate } from "@/lib/format";
 import type { Post } from "@/lib/posts";
@@ -13,18 +13,31 @@ const SEEN_KEY = "postingan-terakhir-dilihat";
  * Postingan terbaru muncul sendiri sekali per perangkat; setelah ditutup,
  * ia tidak muncul lagi sampai ada postingan baru.
  */
-export function Posts({ posts }: { posts: Post[] }) {
+export function Posts({
+  posts,
+  title = "Postingan",
+  autoOpen = true,
+  className = "mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12",
+}: {
+  posts: Post[];
+  title?: string;
+  /** Popup sekali per perangkat; hanya di beranda supaya tidak muncul dua kali. */
+  autoOpen?: boolean;
+  className?: string;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Post | null>(null);
   const latest = posts[0];
+  const headingId = useId();
+  const dialogTitleId = useId();
 
   useEffect(() => {
-    if (!latest) return;
+    if (!latest || !autoOpen) return;
     if (localStorage.getItem(SEEN_KEY) === latest.id) return;
     // Ditunda sedikit supaya halaman tampil dulu sebelum popup.
     const timer = window.setTimeout(() => setOpen(latest), 600);
     return () => window.clearTimeout(timer);
-  }, [latest]);
+  }, [latest, autoOpen]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -36,19 +49,16 @@ export function Posts({ posts }: { posts: Post[] }) {
   }
 
   function onClose() {
-    if (latest) localStorage.setItem(SEEN_KEY, latest.id);
+    if (latest && autoOpen) localStorage.setItem(SEEN_KEY, latest.id);
     setOpen(null);
   }
 
   if (!latest) return null;
 
   return (
-    <section
-      aria-labelledby="judul-postingan"
-      className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12"
-    >
-      <h2 id="judul-postingan" className="mb-4 title-section">
-        Postingan
+    <section aria-labelledby={headingId} className={className}>
+      <h2 id={headingId} className="mb-4 title-section">
+        {title}
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {posts.map((post) => (
@@ -89,7 +99,7 @@ export function Posts({ posts }: { posts: Post[] }) {
           // Klik di luar kartu menutup dialog.
           if (event.target === event.currentTarget) close();
         }}
-        aria-labelledby="judul-poster"
+        aria-labelledby={dialogTitleId}
         className="m-auto max-h-[92dvh] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto bg-white p-0 backdrop:bg-navy/80"
       >
         {open ? (
@@ -100,7 +110,7 @@ export function Posts({ posts }: { posts: Post[] }) {
                   Postingan panitia, {formatDate(open.date)}
                 </p>
                 <h2
-                  id="judul-poster"
+                  id={dialogTitleId}
                   className="font-display text-2xl leading-tight font-bold text-navy"
                 >
                   {open.title}

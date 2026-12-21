@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
+import { Posts } from "@/components/beranda/posts";
 
 import { PlayerStats } from "@/components/player-stats";
 import { StandingsTable } from "@/components/standings-table";
@@ -12,6 +13,7 @@ import { getStandings } from "@/lib/data/standings";
 import { getTransferBoard } from "@/lib/data/transfers";
 import { getDb } from "@/lib/db";
 import { queryTransferWindow } from "@/lib/db/queries/transfers";
+import { POSTS } from "@/lib/posts";
 
 export const metadata: Metadata = { title: "Klasemen" };
 
@@ -152,6 +154,12 @@ export default function StandingsPage() {
         >
           <PlayerStatsContent />
         </Suspense>
+        <Posts
+          posts={POSTS}
+          title="Poster"
+          autoOpen={false}
+          className="mt-14"
+        />
         <Suspense
           fallback={
             <div role="status" className="mt-14">
