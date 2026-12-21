@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AdminPanel } from "@/components/beranda/admin-panel";
 import { FeaturedMatch } from "@/components/beranda/featured-match";
 import { FixtureList } from "@/components/fixture-list";
 import { HomeSkeleton } from "@/components/beranda/home-skeleton";
@@ -44,6 +45,9 @@ async function HomeContent() {
   return (
     <>
       <FeaturedMatch match={featured} seasonName={seasonName} />
+      <Suspense fallback={null}>
+        <AdminPanel />
+      </Suspense>
       <InstallApp />
       {series ? <SeriesTeaser board={series} /> : null}
 

@@ -70,7 +70,7 @@ beforeEach(async () => {
 
 it("admin masuk, mendapat kuki sesi yang diterima API admin", async () => {
   await expect(submit(" Panitia ", PASSWORD)).rejects.toThrow(
-    "REDIRECT /admin/pertandingan",
+    "REDIRECT /",
   );
   const [[name, { value, options }]] = [...state.jar];
   expect(options).toMatchObject({ httpOnly: true, path: "/" });

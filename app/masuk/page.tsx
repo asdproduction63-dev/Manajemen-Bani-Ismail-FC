@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Yang sesinya masih berlaku tidak perlu mengisi form lagi. */
 async function SkipIfSignedIn() {
-  if (await getPageAdmin()) redirect("/admin/pertandingan");
+  if (await getPageAdmin()) redirect("/");
   if (await getMemberSession()) redirect("/pemain");
   return null;
 }

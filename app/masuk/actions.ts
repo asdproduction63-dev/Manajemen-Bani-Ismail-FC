@@ -51,7 +51,7 @@ export async function login(
     };
 
   const result = await authenticate(username, password);
-  if (result === "admin") redirect("/admin/pertandingan");
+  if (result === "admin") redirect("/");
   if (result === "member") redirect("/pemain");
   return { username, error: ERRORS[result] };
 }
