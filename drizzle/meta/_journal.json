@@ -71,6 +71,13 @@
       "when": 1797668354849,
       "tag": "0009_pemain_umum",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797875778667,
+      "tag": "0010_patungan_series",
+      "breakpoints": true
     }
   ]
 }

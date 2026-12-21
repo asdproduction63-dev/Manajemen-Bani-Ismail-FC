@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { removeFromSeriesBill } from "@/lib/db/mutations/series-bill";
 import type { Database, Executor } from "@/lib/db/queries/executor";
 import {
   players,
@@ -142,7 +143,10 @@ export async function unapproveSignup(
   return true;
 }
 
-/** Tolak pendaftar: hapus pendaftarannya dan keluarkan dari susunan. */
+/**
+ * Tolak pendaftar: hapus pendaftarannya, keluarkan dari susunan, dan dari
+ * tagihan HTM series bila belum bayar.
+ */
 export async function rejectSignup(
   db: Executor,
   seriesId: number,
@@ -152,5 +156,6 @@ export async function rejectSignup(
   await db.execute(sql`
     delete from ${seriesSignups} where series_id = ${seriesId} and user_id = ${userId}
   `);
+  await removeFromSeriesBill(db, seriesId, userId);
   return true;
 }

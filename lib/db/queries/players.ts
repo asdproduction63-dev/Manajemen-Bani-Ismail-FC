@@ -1,8 +1,21 @@
 import { sql } from "drizzle-orm";
 
 import type { Executor } from "@/lib/db/queries/executor";
-import { matches, matchGoals, players, teams } from "@/lib/db/schema";
-import type { MatchGoal, Player, PlayerStat, SquadPlayer } from "@/lib/types";
+import {
+  matches,
+  matchGoals,
+  players,
+  seriesInfo,
+  seriesLineup,
+  teams,
+} from "@/lib/db/schema";
+import type {
+  KeeperStat,
+  MatchGoal,
+  Player,
+  PlayerStat,
+  SquadPlayer,
+} from "@/lib/types";
 
 type PlayerRow = {
   id: number;
@@ -190,5 +203,70 @@ export async function queryMatchGoals(
       row.assist_id == null
         ? null
         : { id: Number(row.assist_id), name: row.assist_name ?? "" },
+  }));
+}
+
+type KeeperRow = {
+  id: number;
+  name: string;
+  jersey_number: number | null;
+  team_id: number | null;
+  team_name: string | null;
+  team_short_name: string | null;
+  team_color: string | null;
+  games: number | string;
+  clean_sheets: number | string;
+};
+
+/**
+ * Kiper musim ini. Kiper satu tim di satu laga diambil dari susunan series di
+ * tanggal laga itu (tanda GK); clean sheet berarti lawannya tidak mencetak gol.
+ * Hanya laga selesai yang dihitung, sama seperti klasemen. Urut clean sheet,
+ * lalu laga terbanyak, lalu nama.
+ */
+export async function queryKeeperStats(
+  db: Executor,
+  seasonId: number,
+): Promise<KeeperStat[]> {
+  const { rows } = await db.execute(sql`
+    with sides as (
+      select (m.match_date at time zone 'Asia/Jakarta')::date as play_date,
+        m.home_team_id as team_id, m.away_score as conceded
+      from ${matches} m
+      where m.season_id = ${seasonId} and m.status = 'finished'
+      union all
+      select (m.match_date at time zone 'Asia/Jakarta')::date,
+        m.away_team_id, m.home_score
+      from ${matches} m
+      where m.season_id = ${seasonId} and m.status = 'finished'
+    )
+    select p.id, p.name, p.jersey_number, t.id as team_id, t.name as team_name,
+      t.short_name as team_short_name, t.color as team_color,
+      count(*)::int as games,
+      (count(*) filter (where s.conceded = 0))::int as clean_sheets
+    from sides s
+    join ${seriesInfo} si on si.play_date = s.play_date
+    join ${seriesLineup} l on l.series_id = si.id and l.team_id = s.team_id
+      and l.is_keeper and l.player_id is not null
+    join ${players} p on p.id = l.player_id
+    left join ${teams} t on t.id = p.team_id
+    group by p.id, t.id
+    order by clean_sheets desc, games desc, p.name asc, p.id asc
+  `);
+  return (rows as KeeperRow[]).map((row) => ({
+    id: Number(row.id),
+    name: row.name,
+    jerseyNumber: row.jersey_number == null ? null : Number(row.jersey_number),
+    team:
+      row.team_id == null
+        ? null
+        : {
+            id: Number(row.team_id),
+            name: row.team_name ?? "",
+            shortName: row.team_short_name ?? "",
+            color: row.team_color,
+          },
+    games: Number(row.games),
+    cleanSheets: Number(row.clean_sheets),
   }));
 }

@@ -142,3 +142,16 @@ export type PlayerStat = {
    */
   byTeam: { team: Team; goals: number; assists: number }[];
 };
+
+/** Catatan kiper musim ini dari laga selesai yang ia jaga. */
+export type KeeperStat = {
+  id: number;
+  name: string;
+  jerseyNumber: number | null;
+  /** Tim pemain sekarang; null untuk pemain umum. */
+  team: Team | null;
+  /** Laga selesai yang dijaga, menurut susunan series di tanggal laga. */
+  games: number;
+  /** Laga selesai tanpa kebobolan. */
+  cleanSheets: number;
+};

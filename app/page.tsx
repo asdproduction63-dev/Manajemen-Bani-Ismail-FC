@@ -6,12 +6,14 @@ import { FeaturedMatch } from "@/components/beranda/featured-match";
 import { FixtureList } from "@/components/fixture-list";
 import { HomeSkeleton } from "@/components/beranda/home-skeleton";
 import { InstallApp } from "@/components/beranda/install-app";
+import { Posts } from "@/components/beranda/posts";
 import { ResultList } from "@/components/result-list";
 import { SeriesTeaser } from "@/components/series-info";
 import { StandingsTable } from "@/components/standings-table";
 import { getHomeData } from "@/lib/data/home";
 import { getNextSeries } from "@/lib/data/series";
 import { todayInJakarta } from "@/lib/format";
+import { POSTS } from "@/lib/posts";
 import { SITE_NAME } from "@/lib/site";
 
 const sectionTitle = "mb-4 title-section";
@@ -26,17 +28,20 @@ async function HomeContent() {
 
   if (!data) {
     return (
-      <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          <h2 className="font-display text-3xl leading-none font-bold uppercase italic sm:text-4xl">
-            Musim belum dimulai
-          </h2>
-          <p className="mt-3 max-w-prose text-ondark">
-            Klasemen, jadwal, dan hasil pertandingan muncul di sini setelah
-            admin membuka musim baru.
-          </p>
-        </div>
-      </section>
+      <>
+        <section className="hero-cut bg-navy pb-7 text-white sm:pb-12">
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+            <h2 className="font-display text-3xl leading-none font-bold uppercase italic sm:text-4xl">
+              Musim belum dimulai
+            </h2>
+            <p className="mt-3 max-w-prose text-ondark">
+              Klasemen, jadwal, dan hasil pertandingan muncul di sini setelah
+              admin membuka musim baru.
+            </p>
+          </div>
+        </section>
+        <Posts posts={POSTS} />
+      </>
     );
   }
 
@@ -50,6 +55,7 @@ async function HomeContent() {
       </Suspense>
       <InstallApp />
       {series ? <SeriesTeaser board={series} /> : null}
+      <Posts posts={POSTS} />
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-14">
         <section id="klasemen" aria-labelledby="judul-klasemen">

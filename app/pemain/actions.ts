@@ -5,7 +5,7 @@ import { updateTag } from "next/cache";
 
 import { getMemberSession } from "@/lib/auth/member";
 import { signOut } from "@/lib/auth/sign-in";
-import { SERIES_TAG } from "@/lib/cache-tags";
+import { BILLS_TAG, SERIES_TAG } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { claimPlayer, saveHome } from "@/lib/db/mutations/members";
 import { joinSeries, leaveSeries } from "@/lib/db/mutations/signups";
@@ -40,7 +40,10 @@ export async function ikutSeries(
   const outcome = await joinSeries(getDb(), seriesId, userId);
   if (outcome !== "joined") return { error: JOIN_ERRORS[outcome] };
   updateTag(SERIES_TAG);
-  return { done: "Namamu masuk daftar. Admin yang membagi tim." };
+  updateTag(BILLS_TAG);
+  return {
+    done: "Namamu masuk daftar dan tagihan HTM di Patungan. Admin yang membagi tim.",
+  };
 }
 
 export async function tarikNama(
@@ -53,6 +56,7 @@ export async function tarikNama(
   const outcome = await leaveSeries(getDb(), seriesId, userId);
   if (outcome !== "left") return { error: LEAVE_ERRORS[outcome] };
   updateTag(SERIES_TAG);
+  updateTag(BILLS_TAG);
   return { done: "Namamu sudah ditarik dari daftar." };
 }
 

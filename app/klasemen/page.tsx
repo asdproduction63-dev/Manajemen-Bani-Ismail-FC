@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
@@ -6,7 +7,7 @@ import { PageHero } from "@/components/page-hero";
 import { PlayerStats } from "@/components/player-stats";
 import { StandingsTable } from "@/components/standings-table";
 import { TransferList, WindowNote } from "@/components/transfers";
-import { getPlayerStats } from "@/lib/data/players";
+import { getKeeperStats, getPlayerStats } from "@/lib/data/players";
 import { getStandings } from "@/lib/data/standings";
 import { getTransferBoard } from "@/lib/data/transfers";
 import { getDb } from "@/lib/db";
@@ -66,7 +67,10 @@ async function StandingsContent() {
 
 async function PlayerStatsContent() {
   await connection();
-  const stats = await getPlayerStats();
+  const [stats, keepers] = await Promise.all([
+    getPlayerStats(),
+    getKeeperStats(),
+  ]);
   // Tanpa musim aktif, bagian klasemen di atas sudah menjelaskannya.
   if (!stats) return null;
   return (
@@ -74,7 +78,13 @@ async function PlayerStatsContent() {
       <h2 id="judul-pemain" className="mb-4 title-section">
         Pemain
       </h2>
-      <PlayerStats stats={stats} />
+      <PlayerStats stats={stats} keepers={keepers ?? []} />
+      <Link
+        href="/klasemen/statistik"
+        className="mt-4 inline-flex min-h-11 items-center font-semibold text-navy underline decoration-2 underline-offset-4 hover:decoration-4"
+      >
+        Lihat top skor, top assist, dan clean sheet
+      </Link>
     </section>
   );
 }

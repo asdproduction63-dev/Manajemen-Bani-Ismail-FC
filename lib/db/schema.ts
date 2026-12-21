@@ -364,6 +364,10 @@ export const bills = pgTable(
     matchId: integer("match_id").references(() => matches.id, {
       onDelete: "set null",
     }),
+    /** Tagihan HTM satu series; pendaftar series otomatis masuk sebagai peserta. */
+    seriesId: integer("series_id")
+      .unique()
+      .references((): AnyPgColumn => seriesInfo.id, { onDelete: "set null" }),
     title: varchar("title", { length: 120 }).notNull(),
     description: text("description"),
     totalAmount: integer("total_amount").notNull(),

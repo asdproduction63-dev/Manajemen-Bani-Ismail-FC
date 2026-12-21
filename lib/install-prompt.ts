@@ -35,6 +35,9 @@ if (typeof window !== "undefined") {
   );
 }
 
+// Satu objek tetap, supaya React tidak menganggap nilainya berubah tiap render.
+const SERVER_STATE: InstallState = { prompt: null, installed: false };
+
 export const installStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);
@@ -42,7 +45,7 @@ export const installStore = {
   },
   get: () => state,
   /** Di server belum ada tawaran apa pun. */
-  getServer: (): InstallState => ({ prompt: null, installed: false }),
+  getServer: (): InstallState => SERVER_STATE,
   /** Tawaran hanya bisa dipakai sekali. */
   async install() {
     const { prompt } = state;

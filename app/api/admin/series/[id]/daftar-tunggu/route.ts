@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 
 import { withAdmin } from "@/lib/api/admin";
 import { readJsonObject } from "@/lib/api/form-body";
-import { SERIES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
+import { BILLS_TAG, SERIES_TAG, STANDINGS_TAG } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import {
   approveSignup,
@@ -82,6 +82,8 @@ export async function POST(request: Request, { params }: Context) {
         return fail(422, "Aksi tidak dikenali.");
       }
       revalidateTag(SERIES_TAG, { expire: 0 });
+      // Pendaftar yang ditolak keluar dari tagihan HTM series.
+      if (action === "tolak") revalidateTag(BILLS_TAG, { expire: 0 });
       return Response.json({ ok: true });
     },
   );
