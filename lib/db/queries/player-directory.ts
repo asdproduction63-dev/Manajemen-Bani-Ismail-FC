@@ -21,7 +21,7 @@ export async function queryPlayerDirectory(
 ): Promise<DirectoryPlayer[]> {
   const { rows } = await db.execute(sql`
     select p.id, p.team_id, p.name, p.position, p.is_active,
-      (select count(*) from match_goals g where g.scorer_id = p.id) as goals,
+      (select count(*) from match_goals g where g.scorer_id = p.id and not g.is_own_goal) as goals,
       (select count(*) from match_goals g where g.assist_id = p.id) as assists,
       exists (select 1 from ${users} u where u.player_id = p.id) as has_account
     from ${players} p

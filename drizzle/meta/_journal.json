@@ -78,6 +78,13 @@
       "when": 1797875778667,
       "tag": "0010_patungan_series",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798703306616,
+      "tag": "0011_gol_bunuh_diri",
+      "breakpoints": true
     }
   ]
 }

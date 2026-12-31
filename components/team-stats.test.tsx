@@ -18,12 +18,16 @@ const standing: StandingRow = {
 };
 
 const text = (row: StandingRow) =>
-  renderToStaticMarkup(<TeamStats standing={row} />).replace(/<[^>]+>/g, " ");
+  renderToStaticMarkup(<TeamStats standing={row} ownGoals={2} />).replace(/<[^>]+>/g, " ");
 
 describe("TeamStats", () => {
   it("menampilkan selisih gol bertanda dan rata-rata dengan koma desimal", () => {
     expect(text(standing)).toMatch(/Selisih gol\s+\+6/);
     expect(text(standing)).toMatch(/Rata-rata gol per laga\s+3,7/);
+  });
+
+  it("menampilkan jumlah gol bunuh diri", () => {
+    expect(text(standing)).toMatch(/Gol bunuh diri\s+2/);
   });
 
   it("tidak menampilkan rata-rata sebelum tim bermain", () => {

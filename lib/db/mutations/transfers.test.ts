@@ -238,13 +238,24 @@ describe("teamAt dan rosterAt", () => {
 
   it("menyertakan pemain yang sudah tercatat di laga itu", () => {
     const goals = [
-      { matchId: 1, teamId: 3, scorer: { id: 7, name: "Andi" }, assist: null },
+      {
+        matchId: 1,
+        teamId: 3,
+        scorer: { id: 7, name: "Andi" },
+        assist: null,
+        isOwnGoal: false,
+      },
     ];
     expect(
       rosterAt([andi], transfers, goals, 3, "2026-12-13T00:00:00.000Z"),
     ).toEqual([andi]);
     expect(
       rosterAt([andi], transfers, [], 3, "2026-12-13T00:00:00.000Z"),
+    ).toEqual([]);
+    // Gol bunuh diri untuk tim 3 tidak menjadikan pencetaknya pemain tim 3.
+    const ownGoals = goals.map((goal) => ({ ...goal, isOwnGoal: true }));
+    expect(
+      rosterAt([andi], transfers, ownGoals, 3, "2026-12-13T00:00:00.000Z"),
     ).toEqual([]);
   });
 });

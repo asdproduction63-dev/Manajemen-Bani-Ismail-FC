@@ -11,7 +11,8 @@ import { validateMatchResult } from "@/lib/match-result";
 /**
  * PUT /api/admin/pertandingan/<id>/skor → isi atau koreksi skor
  * (`status`: "live" atau "finished"). `goals` (boleh tidak dikirim) berisi
- * `{ teamId, scorerId, assistId }` per gol dan menggantikan gol yang tercatat.
+ * `{ teamId, scorerId, assistId, isOwnGoal }` per gol dan menggantikan gol yang
+ * tercatat. Untuk gol bunuh diri, `teamId` tetap tim yang mendapat gol.
  * Balasannya berisi laga, golnya, dan klasemen terbaru.
  */
 export async function PUT(
@@ -53,7 +54,7 @@ export async function PUT(
     if (outcome.reason === "invalid_goals")
       return unprocessable({
         goals:
-          "Pencetak gol dan assist harus pemain dari tim yang mencetak gol.",
+          "Pencetak gol dan assist harus pemain dari tim yang mencetak gol. Gol bunuh diri harus oleh pemain lawan.",
       });
     return outcome.reason === "not_found" ? matchNotFound() : matchCancelled();
   });

@@ -104,6 +104,7 @@ type StatRow = {
  * klasemen yang juga hanya menghitung laga selesai. Urut gol, lalu assist,
  * lalu nama. Pemain tanpa gol maupun assist tidak ikut. Totalnya mencakup
  * semua tim pemain itu; rinciannya mengikuti tim pada match_goals.team_id.
+ * Gol bunuh diri tidak dihitung sebagai gol pencetaknya.
  */
 export async function queryPlayerStats(
   db: Executor,
@@ -114,6 +115,7 @@ export async function queryPlayerStats(
       select g.scorer_id as player_id, g.team_id, 1 as goals, 0 as assists
       from ${matchGoals} g join ${matches} m on m.id = g.match_id
       where m.season_id = ${seasonId} and m.status = 'finished'
+        and not g.is_own_goal
       union all
       select g.assist_id, g.team_id, 0, 1
       from ${matchGoals} g join ${matches} m on m.id = g.match_id
@@ -174,6 +176,7 @@ type GoalRow = {
   scorer_name: string;
   assist_id: number | null;
   assist_name: string | null;
+  is_own_goal: boolean;
 };
 
 /** Gol laga-laga musim ini (atau satu laga bila `matchId` diisi), urut dicatat. */
@@ -187,7 +190,7 @@ export async function queryMatchGoals(
       : sql`m.season_id = ${filter.seasonId}`;
   const { rows } = await db.execute(sql`
     select g.match_id, g.team_id, s.id as scorer_id, s.name as scorer_name,
-      a.id as assist_id, a.name as assist_name
+      a.id as assist_id, a.name as assist_name, g.is_own_goal
     from ${matchGoals} g
     join ${matches} m on m.id = g.match_id
     join ${players} s on s.id = g.scorer_id
@@ -203,7 +206,27 @@ export async function queryMatchGoals(
       row.assist_id == null
         ? null
         : { id: Number(row.assist_id), name: row.assist_name ?? "" },
+    isOwnGoal: Boolean(row.is_own_goal),
   }));
+}
+
+/**
+ * Jumlah gol bunuh diri pemain satu tim di laga selesai musim ini. Golnya
+ * tercatat untuk lawan, jadi yang dihitung gol lawan di laga tim ini.
+ */
+export async function countTeamOwnGoals(
+  db: Executor,
+  seasonId: number,
+  teamId: number,
+): Promise<number> {
+  const { rows } = await db.execute(sql`
+    select count(*)::int as total
+    from ${matchGoals} g join ${matches} m on m.id = g.match_id
+    where m.season_id = ${seasonId} and m.status = 'finished'
+      and g.is_own_goal and g.team_id <> ${teamId}
+      and ${teamId} in (m.home_team_id, m.away_team_id)
+  `);
+  return Number((rows as { total: number }[])[0].total);
 }
 
 type KeeperRow = {

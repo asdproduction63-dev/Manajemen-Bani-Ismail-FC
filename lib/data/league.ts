@@ -12,7 +12,7 @@ import {
 import { findActiveSeason } from "@/lib/db/queries/seasons";
 import { queryStandings } from "@/lib/db/queries/standings";
 import { parseId } from "@/lib/id";
-import { queryMatchGoals } from "@/lib/db/queries/players";
+import { countTeamOwnGoals, queryMatchGoals } from "@/lib/db/queries/players";
 import type { Match, MatchDetail, TeamProfile } from "@/lib/types";
 
 /** Batas daftar laga per tim; satu musim liga internal jauh di bawah angka ini. */
@@ -92,9 +92,10 @@ async function getTeamProfileCached(teamId: number) {
   if (!standing) return null;
 
   const options = { seasonId: season.id, teamId, limit: TEAM_MATCH_LIMIT };
-  const [upcoming, results] = await Promise.all([
+  const [upcoming, results, ownGoals] = await Promise.all([
     queryUpcomingMatches(db, options),
     queryRecentResults(db, options),
+    countTeamOwnGoals(db, season.id, teamId),
   ]);
-  return { standing, upcoming, results };
+  return { standing, ownGoals, upcoming, results };
 }

@@ -71,6 +71,7 @@ describe("PlayerStats", () => {
 });
 
 describe("GoalPicker", () => {
+  const opponent = { id: 2, name: "Tim Biru", shortName: "Biru", color: null };
   const players = [
     { id: 5, teamId: 1, name: "Andi", jerseyNumber: 9, isActive: true },
     { id: 6, teamId: 1, name: "Budi", jerseyNumber: null, isActive: false },
@@ -82,6 +83,8 @@ describe("GoalPicker", () => {
         team={team}
         score={2}
         players={players}
+        opponent={opponent}
+        opponentPlayers={[]}
         rows={[]}
         onChange={() => {}}
       />,
@@ -94,12 +97,33 @@ describe("GoalPicker", () => {
     expect(html).not.toContain("Budi");
   });
 
+  it("menawarkan pemain lawan sebagai gol bunuh diri tanpa assist", () => {
+    const html = renderToStaticMarkup(
+      <GoalPicker
+        team={team}
+        score={1}
+        players={players}
+        opponent={opponent}
+        opponentPlayers={[
+          { id: 7, teamId: 2, name: "Caca", jerseyNumber: 3, isActive: true },
+        ]}
+        rows={[{ scorerId: "7", assistId: "", isOwnGoal: true }]}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).toContain('label="Gol bunuh diri Biru"');
+    expect(html).toMatch(/value="bunuh-diri-7" selected=""/);
+    expect(html).toMatch(/<select[^>]*assist-0[^>]*disabled=""/);
+  });
+
   it("meminta admin menambah pemain bila tim belum punya pemain", () => {
     const html = renderToStaticMarkup(
       <GoalPicker
         team={team}
         score={1}
         players={[]}
+        opponent={opponent}
+        opponentPlayers={[]}
         rows={[]}
         onChange={() => {}}
       />,

@@ -272,7 +272,10 @@ export const matchGoals = pgTable(
     matchId: integer("match_id")
       .notNull()
       .references(() => matches.id, { onDelete: "cascade" }),
-    /** Tim yang mendapat gol; pencetaknya pemain tim ini. */
+    /**
+     * Tim yang mendapat gol. Pencetaknya pemain tim ini, kecuali gol bunuh
+     * diri: pencetaknya pemain tim lawan.
+     */
     teamId: integer("team_id")
       .notNull()
       .references(() => teams.id, { onDelete: "restrict" }),
@@ -282,6 +285,7 @@ export const matchGoals = pgTable(
     assistId: integer("assist_id").references(() => players.id, {
       onDelete: "restrict",
     }),
+    isOwnGoal: boolean("is_own_goal").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -293,6 +297,10 @@ export const matchGoals = pgTable(
     check(
       "match_goals_assist_not_scorer",
       sql`${table.assistId} is null or ${table.assistId} <> ${table.scorerId}`,
+    ),
+    check(
+      "match_goals_own_goal_no_assist",
+      sql`not ${table.isOwnGoal} or ${table.assistId} is null`,
     ),
   ],
 );

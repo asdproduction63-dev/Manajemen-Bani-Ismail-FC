@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { saveResultWithGoals } from "@/lib/db/mutations/match-goals";
 import { insertPlayer, updatePlayer } from "@/lib/db/mutations/players";
 import {
+  countTeamOwnGoals,
   queryMatchGoals,
   queryPlayerStats,
   querySquads,
@@ -97,6 +98,38 @@ describe("saveResultWithGoals dan statistik pemain", () => {
       `select status from matches where id = ${matchId}`,
     );
     expect(rows[0]).toEqual({ status: "scheduled" });
+  });
+
+  it("gol bunuh diri dihitung untuk tim pelakunya, bukan ke top skor", async () => {
+    const matchId = await addMatch(db, seasonId, t.Merah, t.Putih, null);
+    const ownGoal = {
+      teamId: t.Merah,
+      scorerId: p.caca,
+      assistId: null,
+      isOwnGoal: true,
+    };
+    // Disimpan dua kali: gol yang sudah tercatat juga harus tetap sah.
+    for (let i = 0; i < 2; i += 1)
+      expect(
+        await saveResultWithGoals(db, finish(matchId, 1, 0), [ownGoal]),
+      ).toMatchObject({ ok: true });
+
+    expect(await queryMatchGoals(db, { matchId })).toMatchObject([
+      { teamId: t.Merah, scorer: { name: "Caca" }, isOwnGoal: true },
+    ]);
+    expect(await queryPlayerStats(db, seasonId)).toEqual([]);
+    expect(await countTeamOwnGoals(db, seasonId, t.Putih)).toBe(1);
+    expect(await countTeamOwnGoals(db, seasonId, t.Merah)).toBe(0);
+
+    // Pemain tim yang mendapat gol bukan pelaku gol bunuh diri, dan tanda
+    // bunuh diri tidak membuat pemain lawan sah untuk gol biasa.
+    for (const goal of [
+      { ...ownGoal, scorerId: p.andi },
+      { ...ownGoal, isOwnGoal: false },
+    ])
+      expect(
+        await saveResultWithGoals(db, finish(matchId, 1, 0), [goal]),
+      ).toEqual({ ok: false, reason: "invalid_goals" });
   });
 
   it("laga yang masih berlangsung belum dihitung ke statistik", async () => {

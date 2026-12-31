@@ -6,7 +6,13 @@ const averageFormat = new Intl.NumberFormat("id-ID", {
 });
 
 /** Statistik ringkas satu tim di musim berjalan, dari baris klasemennya. */
-export function TeamStats({ standing }: { standing: StandingRow }) {
+export function TeamStats({
+  standing,
+  ownGoals,
+}: {
+  standing: StandingRow;
+  ownGoals: number;
+}) {
   const stats = [
     { label: "Main", value: standing.played },
     { label: "Menang", value: standing.won },
@@ -14,6 +20,7 @@ export function TeamStats({ standing }: { standing: StandingRow }) {
     { label: "Kalah", value: standing.lost },
     { label: "Gol memasukkan", value: standing.goalsFor },
     { label: "Gol kemasukan", value: standing.goalsAgainst },
+    { label: "Gol bunuh diri", value: ownGoals },
     { label: "Selisih gol", value: formatSigned(standing.goalDifference) },
     // Tanpa laga, rata-rata tidak punya arti.
     ...(standing.played > 0

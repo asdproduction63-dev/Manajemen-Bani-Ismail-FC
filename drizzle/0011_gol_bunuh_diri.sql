@@ -1,0 +1,2 @@
+ALTER TABLE "match_goals" ADD COLUMN "is_own_goal" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "match_goals" ADD CONSTRAINT "match_goals_own_goal_no_assist" CHECK (not "match_goals"."is_own_goal" or "match_goals"."assist_id" is null);

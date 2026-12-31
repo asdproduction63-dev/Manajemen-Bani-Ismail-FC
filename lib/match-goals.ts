@@ -1,10 +1,14 @@
 import { MAX_ID } from "@/lib/id";
 
-/** Gol yang dikirim form skor: tim, pencetak, dan assist (boleh kosong). */
+/**
+ * Gol yang dikirim form skor: tim yang mendapat gol, pencetak, dan assist
+ * (boleh kosong). Pada gol bunuh diri pencetaknya pemain tim lawan.
+ */
 export type GoalInput = {
   teamId: number;
   scorerId: number;
   assistId: number | null;
+  isOwnGoal?: boolean;
 };
 
 const isId = (value: unknown): value is number =>
@@ -34,7 +38,10 @@ export function parseGoals(
   for (const item of raw) {
     if (typeof item !== "object" || item === null)
       return { ok: false, error: "Daftar gol tidak valid." };
-    const { teamId, scorerId, assistId } = item as Record<string, unknown>;
+    const { teamId, scorerId, assistId, isOwnGoal } = item as Record<
+      string,
+      unknown
+    >;
     if (teamId !== match.homeTeamId && teamId !== match.awayTeamId)
       return {
         ok: false,
@@ -48,7 +55,16 @@ export function parseGoals(
         ok: false,
         error: "Pencetak gol tidak bisa memberi assist untuk dirinya.",
       };
-    goals.push({ teamId, scorerId, assistId: assistId ?? null });
+    if (isOwnGoal != null && typeof isOwnGoal !== "boolean")
+      return { ok: false, error: "Daftar gol tidak valid." };
+    if (isOwnGoal && assistId != null)
+      return { ok: false, error: "Gol bunuh diri tidak punya assist." };
+    goals.push({
+      teamId,
+      scorerId,
+      assistId: assistId ?? null,
+      isOwnGoal: isOwnGoal ?? false,
+    });
   }
 
   const count = (teamId: number) =>

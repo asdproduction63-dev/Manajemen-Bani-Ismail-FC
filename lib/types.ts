@@ -60,6 +60,8 @@ export type HomeData = {
 
 export type TeamProfile = {
   standing: StandingRow;
+  /** Gol bunuh diri pemain tim ini di laga selesai yang tercatat. */
+  ownGoals: number;
   upcoming: Match[];
   results: Match[];
 };
@@ -122,9 +124,12 @@ export type SquadPlayer = {
 /** Satu gol dalam laga. */
 export type MatchGoal = {
   matchId: number;
+  /** Tim yang mendapat gol. */
   teamId: number;
+  /** Pemain tim lawan bila `isOwnGoal`. */
   scorer: { id: number; name: string };
   assist: { id: number; name: string } | null;
+  isOwnGoal: boolean;
 };
 
 /** Gol dan assist seorang pemain di laga yang selesai musim ini. */

@@ -14,7 +14,7 @@ class InvalidGoals extends Error {}
 
 /**
  * Ganti seluruh gol satu laga. False bila ada pemain yang bukan anggota timnya
- * pada tanggal laga itu.
+ * pada tanggal laga itu. Pencetak gol bunuh diri harus anggota tim lawan.
  */
 async function replaceMatchGoals(
   tx: Executor,
@@ -36,24 +36,36 @@ async function replaceMatchGoals(
         select x.from_team_id from ${playerTransfers} x
         where x.player_id = p.id and x.transferred_at > m.match_date
         order by x.transferred_at asc, x.id asc limit 1
-      ), p.team_id) as team_id
+      ), p.team_id) as team_id, m.home_team_id, m.away_team_id
       from ${players} p cross join ${matches} m
       where m.id = ${matchId} and p.id in (${sql.join(
         ids.map((id) => sql`${id}`),
         sql`, `,
       )})
     `);
+    const found = rows as {
+      id: number;
+      team_id: number;
+      home_team_id: number;
+      away_team_id: number;
+    }[];
+    if (found.length === 0) return false;
     const teamOf = new Map(
-      (rows as { id: number; team_id: number }[]).map((row) => [
-        Number(row.id),
-        Number(row.team_id),
-      ]),
+      found.map((row) => [Number(row.id), Number(row.team_id)]),
     );
+    const homeTeamId = Number(found[0].home_team_id);
+    const awayTeamId = Number(found[0].away_team_id);
+    const opponentOf = (teamId: number) =>
+      teamId === homeTeamId ? awayTeamId : homeTeamId;
     // Gol yang sudah tercatat tetap sah, termasuk data lama dari sebelum ada
     // riwayat pindah tim.
     const { rows: recordedRows } = await tx.execute(sql`
-      select scorer_id as player_id, team_id from ${matchGoals}
-      where ${matchGoals.matchId} = ${matchId}
+      select g.scorer_id as player_id,
+        case when not g.is_own_goal then g.team_id
+          when g.team_id = m.home_team_id then m.away_team_id
+          else m.home_team_id end as team_id
+      from ${matchGoals} g join ${matches} m on m.id = g.match_id
+      where g.match_id = ${matchId}
       union
       select assist_id, team_id from ${matchGoals}
       where ${matchGoals.matchId} = ${matchId} and assist_id is not null
@@ -70,7 +82,10 @@ async function replaceMatchGoals(
     if (
       !goals.every(
         (goal) =>
-          belongs(goal.scorerId, goal.teamId) &&
+          belongs(
+            goal.scorerId,
+            goal.isOwnGoal ? opponentOf(goal.teamId) : goal.teamId,
+          ) &&
           belongs(goal.assistId, goal.teamId),
       )
     )
@@ -82,8 +97,8 @@ async function replaceMatchGoals(
   );
   for (const goal of goals) {
     await tx.execute(sql`
-      insert into ${matchGoals} (match_id, team_id, scorer_id, assist_id)
-      values (${matchId}, ${goal.teamId}, ${goal.scorerId}, ${goal.assistId})
+      insert into ${matchGoals} (match_id, team_id, scorer_id, assist_id, is_own_goal)
+      values (${matchId}, ${goal.teamId}, ${goal.scorerId}, ${goal.assistId}, ${goal.isOwnGoal ?? false})
     `);
   }
   return true;

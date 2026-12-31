@@ -40,6 +40,7 @@ export function teamAt(
  * Pemain yang boleh dicatat mencetak gol untuk `teamId` di laga tanggal
  * `matchDate`: anggota tim itu pada tanggal tersebut, ditambah pemain yang
  * sudah tercatat untuk tim itu di laga ini (data lama sebelum ada riwayat).
+ * `goals` hanya gol laga ini; gol bunuh diri untuk lawan dicetak pemain tim ini.
  */
 export function rosterAt(
   players: SquadPlayer[],
@@ -50,7 +51,7 @@ export function rosterAt(
 ): SquadPlayer[] {
   const recorded = new Set(
     goals
-      .filter((goal) => goal.teamId === teamId)
+      .filter((goal) => (goal.teamId === teamId) !== goal.isOwnGoal)
       .flatMap((goal) =>
         goal.assist ? [goal.scorer.id, goal.assist.id] : [goal.scorer.id],
       ),

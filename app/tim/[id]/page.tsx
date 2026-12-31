@@ -25,7 +25,7 @@ async function TeamDetail({ id }: { id: string }) {
   const profile = await getTeamProfile(id);
   if (!profile) notFound();
 
-  const { standing, upcoming, results } = profile;
+  const { standing, ownGoals, upcoming, results } = profile;
   const { team } = standing;
   const moreLink =
     "mt-4 inline-flex min-h-11 items-center font-semibold text-navy underline decoration-2 underline-offset-4 hover:decoration-4";
@@ -67,7 +67,7 @@ async function TeamDetail({ id }: { id: string }) {
           <h2 id="judul-statistik" className={sectionTitle}>
             Statistik
           </h2>
-          <TeamStats standing={standing} />
+          <TeamStats standing={standing} ownGoals={ownGoals} />
         </section>
         <section aria-labelledby="judul-jadwal-tim">
           <h2 id="judul-jadwal-tim" className={sectionTitle}>

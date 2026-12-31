@@ -65,6 +65,11 @@ export function ScoreForm({
     away: toGoalRows(goals, match.awayTeam.id),
   });
 
+  const rosterOf = (teamId: number) =>
+    rosterAt(players, transfers, goals, teamId, match.matchDate);
+  const homeRoster = rosterOf(match.homeTeam.id);
+  const awayRoster = rosterOf(match.awayTeam.id);
+
   /** Gol yang dikirim: sebanyak skor tim, hanya baris yang pencetaknya dipilih. */
   function goalsFor(next: ScoreFormValues): GoalInput[] {
     const side = (rows: GoalRow[], teamId: number, score: string) =>
@@ -75,6 +80,7 @@ export function ScoreForm({
           teamId,
           scorerId: Number(row.scorerId),
           assistId: row.assistId ? Number(row.assistId) : null,
+          isOwnGoal: row.isOwnGoal,
         }));
     return [
       ...side(goalRows.home, match.homeTeam.id, next.homeScore),
@@ -231,31 +237,25 @@ export function ScoreForm({
             <GoalPicker
               team={match.homeTeam}
               score={scoreOf(values.homeScore)}
-              players={rosterAt(
-                players,
-                transfers,
-                goals,
-                match.homeTeam.id,
-                match.matchDate,
-              )}
+              players={homeRoster}
+              opponent={match.awayTeam}
+              opponentPlayers={awayRoster}
               rows={goalRows.home}
               onChange={(rows) => setGoalRows({ ...goalRows, home: rows })}
             />
             <GoalPicker
               team={match.awayTeam}
               score={scoreOf(values.awayScore)}
-              players={rosterAt(
-                players,
-                transfers,
-                goals,
-                match.awayTeam.id,
-                match.matchDate,
-              )}
+              players={awayRoster}
+              opponent={match.homeTeam}
+              opponentPlayers={homeRoster}
               rows={goalRows.away}
               onChange={(rows) => setGoalRows({ ...goalRows, away: rows })}
             />
             <p className="text-sm text-muted">
-              Pencetak gol boleh dikosongkan. Statistik pemain di halaman
+              Pencetak gol boleh dikosongkan. Untuk gol bunuh diri, pilih pemain
+              lawan di bagian bawah daftar; golnya tidak masuk top skor.
+              Statistik pemain di halaman
               Klasemen hanya menghitung laga yang selesai.
             </p>
             {goalError ? (

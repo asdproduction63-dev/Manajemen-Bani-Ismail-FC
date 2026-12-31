@@ -10,15 +10,15 @@ describe("parseGoals", () => {
       parseGoals(
         [
           { teamId: 1, scorerId: 10, assistId: 11 },
-          { teamId: 2, scorerId: 20 },
+          { teamId: 2, scorerId: 20, isOwnGoal: true },
         ],
         match,
       ),
     ).toEqual({
       ok: true,
       goals: [
-        { teamId: 1, scorerId: 10, assistId: 11 },
-        { teamId: 2, scorerId: 20, assistId: null },
+        { teamId: 1, scorerId: 10, assistId: 11, isOwnGoal: false },
+        { teamId: 2, scorerId: 20, assistId: null, isOwnGoal: true },
       ],
     });
     expect(parseGoals([], match)).toEqual({ ok: true, goals: [] });
@@ -38,6 +38,8 @@ describe("parseGoals", () => {
       { teamId: 1, scorerId: "10" },
       { teamId: 1, scorerId: 10, assistId: 10 },
       { teamId: 1, scorerId: 10, assistId: -1 },
+      { teamId: 1, scorerId: 20, assistId: 11, isOwnGoal: true },
+      { teamId: 1, scorerId: 20, isOwnGoal: "ya" },
     ])
       expect(parseGoals([item], match)).toMatchObject({ ok: false });
     expect(parseGoals("bukan daftar", match)).toMatchObject({ ok: false });

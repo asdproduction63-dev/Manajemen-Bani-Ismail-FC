@@ -4,13 +4,14 @@ import type { Match, MatchGoal } from "@/lib/types";
 function ScorerList({ goals, align }: { goals: MatchGoal[]; align: string }) {
   const byScorer = new Map<
     number,
-    { name: string; goals: number; assists: string[] }
+    { name: string; goals: number; assists: string[]; isOwnGoal: boolean }
   >();
   for (const goal of goals) {
     const entry = byScorer.get(goal.scorer.id) ?? {
       name: goal.scorer.name,
       goals: 0,
       assists: [],
+      isOwnGoal: goal.isOwnGoal,
     };
     entry.goals += 1;
     if (goal.assist) entry.assists.push(goal.assist.name);
@@ -24,6 +25,9 @@ function ScorerList({ goals, align }: { goals: MatchGoal[]; align: string }) {
             {entry.name}
             {entry.goals > 1 ? ` (${entry.goals})` : ""}
           </span>
+          {entry.isOwnGoal ? (
+            <span className="block text-sm">gol bunuh diri</span>
+          ) : null}
           {entry.assists.length > 0 ? (
             <span className="block text-sm">
               assist: {entry.assists.join(", ")}
